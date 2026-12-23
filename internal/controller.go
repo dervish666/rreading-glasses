@@ -45,6 +45,10 @@ var (
 
 	// _missingTTL is how long we'll wait before retrying a 404.
 	_missingTTL = 7 * 24 * time.Hour
+
+	// _staleTTL is the TTL we report when serving an expired entry because it
+	// couldn't be refreshed, so downstream caches come back soon.
+	_staleTTL = time.Hour
 )
 
 // unknownAuthor author corresponds to the "unknown" or "anonymous" authors
@@ -339,11 +343,12 @@ func (c *Controller) GetAuthor(ctx context.Context, authorID int64) ([]byte, tim
 }
 
 // GetSeries returns a cached series if one exists.
-func (c *Controller) GetSeries(ctx context.Context, seriesID int64) ([]byte, error) {
-	out, err, _ := c.group.Do(seriesKey(seriesID), func() (any, error) {
+func (c *Controller) GetSeries(ctx context.Context, seriesID int64) ([]byte, time.Duration, error) {
+	p, err, _ := c.group.Do(seriesKey(seriesID), func() (any, error) {
 		return c.getSeries(ctx, seriesID)
 	})
-	return out.([]byte), err
+	pair := p.(ttlpair)
+	return pair.bytes, pair.ttl, err
 }
 
 // GetASIN returns the best known edition ID for the given ASIN, or a not found
@@ -413,12 +418,12 @@ func (c *Controller) setISBN(ctx context.Context, isbn isbn.ISBN, editionID int6
 }
 
 func (c *Controller) getBook(ctx context.Context, bookID int64) (ttlpair, error) {
-	workBytes, ttl, ok := c.cache.GetWithTTL(ctx, BookKey(bookID))
+	cachedBytes, ttl, ok := c.cache.GetWithTTL(ctx, BookKey(bookID))
 	if ok && ttl > 0 {
-		if slices.Equal(workBytes, _missing) {
+		if slices.Equal(cachedBytes, _missing) {
 			return ttlpair{}, errNotFound
 		}
-		return ttlpair{bytes: workBytes, ttl: ttl}, nil
+		return ttlpair{bytes: cachedBytes, ttl: ttl}, nil
 	}
 
 	// Cache miss.
@@ -428,6 +433,9 @@ func (c *Controller) getBook(ctx context.Context, bookID int64) (ttlpair, error)
 		return ttlpair{}, err
 	}
 	if err != nil {
+		if stale, ok := staleCopy(ctx, cachedBytes, err, "bookID", bookID); ok {
+			return ttlpair{bytes: stale, ttl: _staleTTL}, nil
+		}
 		Log(ctx).Warn("problem getting book", "err", err, "bookID", bookID)
 		return ttlpair{}, err
 	}
@@ -484,6 +492,9 @@ func (c *Controller) getWork(ctx context.Context, workID int64) (ttlpair, error)
 		return ttlpair{}, err
 	}
 	if err != nil {
+		if stale, ok := staleCopy(ctx, cachedBytes, err, "workID", workID); ok {
+			return ttlpair{bytes: stale, ttl: _staleTTL}, nil
+		}
 		Log(ctx).Warn("problem getting work", "err", err, "workID", workID)
 		return ttlpair{}, err
 	}
@@ -528,38 +539,41 @@ func (c *Controller) getWork(ctx context.Context, workID int64) (ttlpair, error)
 	}()
 
 	// Return the last cached value to give the refresh time to complete.
-	if len(cachedBytes) > 0 {
+	if len(cachedBytes) > 0 && !slices.Equal(cachedBytes, _missing) {
 		return ttlpair{bytes: cachedBytes, ttl: ttl}, err
 	}
 
 	return ttlpair{bytes: workBytes, ttl: ttl}, err
 }
 
-func (c *Controller) getSeries(ctx context.Context, seriesID int64) ([]byte, error) {
-	seriesBytes, ttl, ok := c.cache.GetWithTTL(ctx, seriesKey(seriesID))
+func (c *Controller) getSeries(ctx context.Context, seriesID int64) (ttlpair, error) {
+	cachedBytes, ttl, ok := c.cache.GetWithTTL(ctx, seriesKey(seriesID))
 	if ok && ttl > 0 {
-		if slices.Equal(seriesBytes, _missing) {
-			return nil, errNotFound
+		if slices.Equal(cachedBytes, _missing) {
+			return ttlpair{}, errNotFound
 		}
-		return seriesBytes, nil
+		return ttlpair{bytes: cachedBytes, ttl: _seriesTTL}, nil
 	}
 
 	Log(ctx).Debug("getting series", "seriesID", seriesID)
 
 	series, err := c.getter.GetSeries(ctx, seriesID)
 	if err != nil {
+		if stale, ok := staleCopy(ctx, cachedBytes, err, "seriesID", seriesID); ok {
+			return ttlpair{bytes: stale, ttl: _staleTTL}, nil
+		}
 		Log(ctx).Warn("problem getting series", "seriesID", seriesID, "err", err)
-		return nil, err
+		return ttlpair{}, err
 	}
 
 	out, err := json.Marshal(series)
 	if err != nil {
-		return nil, err
+		return ttlpair{}, err
 	}
 
 	c.cache.Set(ctx, seriesKey(seriesID), out, _seriesTTL)
 
-	return out, nil
+	return ttlpair{bytes: out, ttl: _seriesTTL}, nil
 }
 
 func (c *Controller) saveEditions(grBooks ...workResource) {
@@ -665,8 +679,22 @@ func (c *Controller) getAuthor(ctx context.Context, authorID int64) (ttlpair, er
 		return ttlpair{}, err
 	}
 	if err != nil {
+		if stale, ok := staleCopy(ctx, cachedBytes, err, "authorID", authorID); ok {
+			return ttlpair{bytes: stale, ttl: _staleTTL}, nil
+		}
 		Log(ctx).Warn("problem getting author", "err", err, "authorID", authorID)
 		return ttlpair{}, err
+	}
+
+	// An expired 404 marker isn't previous state.
+	if slices.Equal(cachedBytes, _missing) {
+		cachedBytes = nil
+	}
+
+	// A fresh author only has one work. Don't let it replace the works we
+	// already had, because the refresh below might not be able to rebuild them.
+	if len(cachedBytes) > 0 {
+		authorBytes = mergeAuthor(ctx, cachedBytes, authorBytes)
 	}
 
 	ttl = fuzz(_authorTTL, 1.5)
@@ -689,6 +717,52 @@ func (c *Controller) getAuthor(ctx context.Context, authorID int64) (ttlpair, er
 
 	// Return the last cached value to give the refresh time to complete.
 	return ttlpair{bytes: cachedBytes, ttl: ttl}, nil
+}
+
+// staleCopy decides whether an expired cache entry can be served after a failed
+// refresh. The cache isn't written, so the next request tries upstream again.
+func staleCopy(ctx context.Context, cached []byte, err error, idName string, id int64) ([]byte, bool) {
+	if len(cached) == 0 || slices.Equal(cached, _missing) || errors.Is(err, errNotFound) {
+		return nil, false
+	}
+	Log(ctx).Warn("serving stale copy", idName, id, "err", err)
+	return cached, true
+}
+
+// expiredCopy is staleCopy for callers which don't already hold the entry.
+func (c *Controller) expiredCopy(ctx context.Context, key string, err error, idName string, id int64) ([]byte, bool) {
+	cached, _, _ := c.cache.GetWithTTL(ctx, key)
+	return staleCopy(ctx, cached, err, idName, id)
+}
+
+// mergeAuthor returns the fresh author's details with the previous author's
+// works, series and ratings, plus any works which are new.
+func mergeAuthor(ctx context.Context, oldBytes []byte, freshBytes []byte) []byte {
+	var old, fresh AuthorResource
+	if err := errors.Join(sonic.ConfigStd.Unmarshal(oldBytes, &old), sonic.ConfigStd.Unmarshal(freshBytes, &fresh)); err != nil {
+		Log(ctx).Warn("problem merging author", "err", err)
+		return freshBytes
+	}
+
+	for _, w := range fresh.Works {
+		idx, found := slices.BinarySearchFunc(old.Works, w.ForeignID, func(w workResource, id int64) int {
+			return cmp.Compare(w.ForeignID, id)
+		})
+		if !found {
+			old.Works = slices.Insert(old.Works, idx, w)
+		}
+	}
+	fresh.Works = old.Works
+	fresh.Series = old.Series
+	fresh.RatingCount = old.RatingCount
+	fresh.AverageRating = old.AverageRating
+
+	out, err := sonic.ConfigStd.Marshal(fresh)
+	if err != nil {
+		Log(ctx).Warn("problem merging author", "err", err)
+		return freshBytes
+	}
+	return out
 }
 
 type refreshAuthor struct {
@@ -868,6 +942,11 @@ func (c *Controller) denormalizeEditions(ctx context.Context, workID int64, book
 	for _, bookID := range bookIDs {
 		workBytes, _, _, err = c.getter.GetBook(ctx, bookID, nil)
 		if err != nil {
+			if stale, ok := c.expiredCopy(ctx, BookKey(bookID), err, "bookID", bookID); ok {
+				workBytes, err = stale, nil
+			}
+		}
+		if err != nil {
 			// Maybe the cache wasn't able to refresh because it was deleted? Move on.
 			Log(ctx).Warn("unable to denormalize edition", "err", err, "workID", workID, "bookID", bookID)
 			continue
@@ -948,6 +1027,14 @@ func (c *Controller) denormalizeWorks(ctx context.Context, authorID int64, workI
 		return err
 	}
 
+	// If we were only given a stale copy then writing it back would extend its
+	// expiry, so leave it until it can be refreshed.
+	if _, ttl, ok := c.cache.GetWithTTL(ctx, AuthorKey(authorID)); ok && ttl <= 0 {
+		if _, refreshing := c.cache.Get(ctx, refreshAuthorKey(authorID)); !refreshing {
+			return nil
+		}
+	}
+
 	old := newETagWriter()
 	r := io.TeeReader(bytes.NewReader(authorBytes), old)
 
@@ -963,6 +1050,11 @@ func (c *Controller) denormalizeWorks(ctx context.Context, authorID int64, workI
 
 	for _, workID := range workIDs {
 		workBytes, _, err := c.getter.GetWork(ctx, workID, nil)
+		if err != nil {
+			if stale, ok := c.expiredCopy(ctx, WorkKey(workID), err, "workID", workID); ok {
+				workBytes, err = stale, nil
+			}
+		}
 		if err != nil {
 			// Maybe the cache wasn't able to refresh because it was deleted? Move on.
 			Log(ctx).Warn("unable to denormalize work", "err", err, "authorID", authorID, "workID", workID)
@@ -1021,7 +1113,7 @@ func (c *Controller) denormalizeWorks(ctx context.Context, authorID int64, workI
 		for _, s := range w.Series {
 			// Fetch the complete series since we might not derive it correctly from works alone.
 			wg.Go(func() {
-				s, err := c.GetSeries(ctx, s.ForeignID)
+				s, _, err := c.GetSeries(ctx, s.ForeignID)
 				if err != nil {
 					return
 				}

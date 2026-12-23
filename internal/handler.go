@@ -218,6 +218,7 @@ func (h *Handler) bulkBook(w http.ResponseWriter, r *http.Request) {
 
 	mu := sync.Mutex{}
 	wg := sync.WaitGroup{}
+	cacheTTL := _searchTTL
 
 	for _, id := range ids {
 		wg.Add(1)
@@ -225,7 +226,7 @@ func (h *Handler) bulkBook(w http.ResponseWriter, r *http.Request) {
 		go func(foreignBookID int64) {
 			defer wg.Done()
 
-			b, _, err := h.ctrl.GetBook(ctx, foreignBookID)
+			b, ttl, err := h.ctrl.GetBook(ctx, foreignBookID)
 			if err != nil {
 				if !errors.Is(err, errNotFound) {
 					Log(ctx).Warn("getting book", "err", err, "bookID", foreignBookID)
@@ -248,6 +249,11 @@ func (h *Handler) bulkBook(w http.ResponseWriter, r *http.Request) {
 
 			mu.Lock()
 			defer mu.Unlock()
+
+			// Don't cache a stale book for the usual length of time.
+			if ttl <= _staleTTL && ttl > 0 {
+				cacheTTL = min(cacheTTL, ttl)
+			}
 
 			result.Works = append(result.Works, workRsc)
 			result.Series = []SeriesResource{}
@@ -282,7 +288,7 @@ func (h *Handler) bulkBook(w http.ResponseWriter, r *http.Request) {
 		return -cmp.Compare(left.Books[0].RatingCount, right.Books[0].RatingCount)
 	})
 
-	cacheFor(w, _searchTTL, true)
+	cacheFor(w, cacheTTL, true)
 	_ = json.NewEncoder(w).Encode(result)
 }
 
@@ -534,7 +540,7 @@ func (h *Handler) getAuthorID(w http.ResponseWriter, r *http.Request) {
 		}
 
 		var work workResource
-		ww, ttl, err := h.ctrl.GetBook(ctx, bookID)
+		ww, bookTTL, err := h.ctrl.GetBook(ctx, bookID)
 		if err != nil {
 			h.error(w, err)
 			return
@@ -548,8 +554,13 @@ func (h *Handler) getAuthorID(w http.ResponseWriter, r *http.Request) {
 
 		author.Works = []workResource{work}
 
-		if ttl > 0 {
-			cacheFor(w, ttl, true)
+		// A short-lived (stale or refreshing) author shouldn't be cached for
+		// as long as the edition.
+		if ttl <= _staleTTL {
+			bookTTL = min(bookTTL, ttl)
+		}
+		if bookTTL > 0 {
+			cacheFor(w, bookTTL, true)
 		}
 		_ = json.NewEncoder(w).Encode(author)
 		return
@@ -593,13 +604,13 @@ func (h *Handler) getSeriesID(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	out, err := h.ctrl.GetSeries(ctx, seriesID)
+	out, ttl, err := h.ctrl.GetSeries(ctx, seriesID)
 	if err != nil {
 		h.error(w, err)
 		return
 	}
 
-	cacheFor(w, _seriesTTL, false)
+	cacheFor(w, ttl, false)
 	w.WriteHeader(http.StatusOK)
 	_, _ = w.Write(out)
 }

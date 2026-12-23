@@ -436,11 +436,15 @@ func (g *GRGetter) GetAuthor(ctx context.Context, authorID int64) ([]byte, error
 	}
 
 	// Load books until we find one with our author.
+	var lookupErr error
 	for _, e := range works.GetWorksByContributor.Edges {
 		id := e.Node.BestBook.LegacyId
 		workBytes, _, _, err := g.GetBook(ctx, id, nil)
 		if err != nil {
 			Log(ctx).Warn("problem getting initial book for author", "err", err, "bookID", id, "authorID", authorID)
+			if !errors.Is(err, errNotFound) {
+				lookupErr = err
+			}
 			continue
 		}
 		var w workResource
@@ -458,6 +462,11 @@ func (g *GRGetter) GetAuthor(ctx context.Context, authorID int64) ([]byte, error
 			a.Works = []workResource{w}
 			return json.Marshal(a) // Found it!
 		}
+	}
+
+	// We can't say the author is missing if some lookups failed.
+	if lookupErr != nil {
+		return nil, fmt.Errorf("getting books for author %d: %w", authorID, lookupErr)
 	}
 
 	return nil, errNotFound
