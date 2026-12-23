@@ -281,6 +281,14 @@ func mapHardcoverWork(ctx context.Context, w hardcover.WorkWithEditions, keep ma
 	return work, editions, nil
 }
 
+// hardcoverImage returns the URL in a cached_image field, which is a JSON null
+// for books and authors without a picture.
+func hardcoverImage(raw json.RawMessage) string {
+	var url string
+	_ = json.Unmarshal(raw, &url)
+	return url
+}
+
 // joinSubtitle returns the title, and the title with its subtitle.
 func joinSubtitle(title, subtitle string) (string, string) {
 	title, subtitle = strings.TrimSpace(title), strings.TrimSpace(subtitle)
@@ -464,7 +472,7 @@ func mapHardcoverToWorkResource(ctx context.Context, edition hardcover.EditionIn
 		Format:             edition.Edition_format,
 		EditionInformation: edition.Edition_information, // TODO: Is this used anywhere?
 		Publisher:          edition.Publisher.Name,      // TODO: Ignore books without publishers?
-		ImageURL:           strings.ReplaceAll(string(work.Cached_image), `"`, ``),
+		ImageURL:           hardcoverImage(work.Cached_image),
 		IsEbook:            edition.Edition_format == "ebook" || edition.Edition_format == "Kindle Edition",
 		NumPages:           edition.Pages,
 		RatingCount:        work.Ratings_count,
@@ -495,7 +503,7 @@ func mapHardcoverToWorkResource(ctx context.Context, edition hardcover.EditionIn
 		Name:        author.Name,
 		ForeignID:   author.Id,
 		URL:         "https://hardcover.app/authors/" + author.Slug,
-		ImageURL:    strings.ReplaceAll(string(author.Cached_image), `"`, ``),
+		ImageURL:    hardcoverImage(author.Cached_image),
 		Description: authorDescription,
 		Series:      series, // TODO:: Doesn't fully work yet #17.
 	}

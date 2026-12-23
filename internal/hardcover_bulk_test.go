@@ -627,3 +627,21 @@ func (e editionHC) MakeRequest(_ context.Context, req *graphql.Request, res *gra
 	r.Editions_by_pk.Book.WorkInfo = e.w.WorkInfo
 	return nil
 }
+
+func TestHardcoverImage(t *testing.T) {
+	t.Parallel()
+
+	assert.Equal(t, "https://assets.hardcover.app/a.jpg", hardcoverImage([]byte(`"https://assets.hardcover.app/a.jpg"`)))
+	assert.Equal(t, "https://example.com/?a=1&b=2", hardcoverImage([]byte(`"https://example.com/?a=1\u0026b=2"`)))
+	for _, raw := range []string{`null`, ``, `{}`} {
+		assert.Empty(t, hardcoverImage([]byte(raw)), raw)
+	}
+
+	getter, err := NewHardcoverGetter(newMemoryCache(), &fakeHC{})
+	require.NoError(t, err)
+	w := testWork(1, 7, 11)
+	w.Cached_image = json.RawMessage(`null`)
+	work, err := getter.saveWork(t.Context(), w)
+	require.NoError(t, err)
+	assert.Empty(t, work.Books[0].ImageURL)
+}
