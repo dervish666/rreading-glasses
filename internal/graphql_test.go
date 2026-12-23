@@ -2,10 +2,14 @@ package internal
 
 import (
 	"context"
+	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
+	"net/http/httptest"
 	"os"
+	"regexp"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -403,4 +407,72 @@ func TestGQLStatusCode(t *testing.T) {
 	err = &gqlerror.Error{Message: "Request failed with status code 403"}
 	err403 := statusErr(403)
 	assert.ErrorAs(t, gqlStatusErr(err), &err403)
+}
+
+func TestBatchErrorWithoutPathIsNotEmptyData(t *testing.T) {
+	// Not parallel, since clients share _fragments.
+
+	for _, body := range []string{
+		`{"errors": [{"message": "timed out", "extensions": {"path": "$.x", "code": "unexpected"}}]}`,
+		`{"data": null, "errors": [{"message": "timed out", "path": ["books_by_pk", "editions"]}]}`,
+	} {
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+			w.Header().Set("Content-Type", "application/json")
+			_, _ = w.Write([]byte(body))
+		}))
+		t.Cleanup(srv.Close)
+
+		gql, err := NewBatchedGraphQLClient(srv.URL, srv.Client(), time.Millisecond, 1, nil)
+		require.NoError(t, err)
+		getter, err := NewHardcoverGetter(newMemoryCache(), gql)
+		require.NoError(t, err)
+
+		_, _, err = getter.GetWork(t.Context(), 1, nil)
+		require.ErrorContains(t, err, "timed out")
+		assert.NotErrorIs(t, err, errNotFound)
+		_, err = getter.GetAuthor(t.Context(), 7)
+		require.ErrorContains(t, err, "timed out")
+		assert.NotErrorIs(t, err, errNotFound)
+	}
+}
+
+func TestBatchErrorIsNotAnotherQuerys404(t *testing.T) {
+	// Not parallel, since clients share _fragments.
+
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var body struct{ Query string }
+		_ = json.NewDecoder(r.Body).Decode(&body)
+		aliases := regexp.MustCompile(`(\w+)\s*:\s*books_by_pk`).FindAllStringSubmatch(body.Query, -1)
+		w.Header().Set("Content-Type", "application/json")
+		if len(aliases) != 2 {
+			w.WriteHeader(http.StatusInternalServerError)
+			return
+		}
+		_, _ = fmt.Fprintf(w, `{"data": {}, "errors": [
+			{"message": "Request failed with status code 404", "path": [%q]},
+			{"message": "timed out", "path": [%q, "editions"]}]}`, aliases[0][1], aliases[1][1])
+	}))
+	t.Cleanup(srv.Close)
+
+	gql, err := NewBatchedGraphQLClient(srv.URL, srv.Client(), 2*time.Second, 2, nil)
+	require.NoError(t, err)
+	getter, err := NewHardcoverGetter(newMemoryCache(), gql)
+	require.NoError(t, err)
+
+	errs := make(chan error, 2)
+	for id := range int64(2) {
+		go func() {
+			_, _, err := getter.GetWork(t.Context(), id+1, nil)
+			errs <- err
+		}()
+	}
+	missing := 0
+	for range 2 {
+		err := <-errs
+		require.Error(t, err)
+		if errors.Is(err, errNotFound) {
+			missing++
+		}
+	}
+	assert.Equal(t, 1, missing)
 }

@@ -123,6 +123,7 @@ func (c *batchedgqlclient) flush(ctx context.Context) {
 		defer cancel()
 
 		err := c.wrapped.MakeRequest(ctx, req, resp)
+		single := len(batch.subscribers) == 1
 
 		// Extract any field-level errors, and return them to their
 		// subscribers. We can ignore the top-level err in this case, because
@@ -147,7 +148,19 @@ func (c *batchedgqlclient) flush(ctx context.Context) {
 		}
 
 		for id, sub := range batch.subscribers {
-			// TODO: missing response.
+			// An error doesn't always say which query it was for. Without this
+			// the subscriber would see an empty response and no error, and
+			// would treat that as "not found".
+			if data[id] == nil && err != nil {
+				Log(ctx).Warn("query returned no data", "err", err)
+				if single {
+					sub.respC <- gqlStatusErr(err)
+				} else {
+					// Its status code might belong to another query.
+					sub.respC <- fmt.Errorf("query returned no data: %v", err)
+				}
+				continue
+			}
 			byt, err := json.Marshal(map[string]any{
 				sub.field: data[id],
 			})
