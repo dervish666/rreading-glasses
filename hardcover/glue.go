@@ -29,10 +29,6 @@ func AsContributions(c any) []Contributions {
 		for _, cc := range s {
 			result = append(result, cc.Contributions)
 		}
-	case []GetAuthorEditionsAuthors_by_pkAuthorsContributions:
-		for _, cc := range s {
-			result = append(result, cc.Contributions)
-		}
 	default:
 		panic(fmt.Errorf("unrecognized contribution type %T", c))
 	}

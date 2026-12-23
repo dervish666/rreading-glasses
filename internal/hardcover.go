@@ -1,6 +1,7 @@
 package internal
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -9,8 +10,8 @@ import (
 	"maps"
 	"slices"
 	"strings"
-	"sync"
 	"time"
+	"unicode"
 
 	"github.com/Khan/genqlient/graphql"
 	"github.com/blampe/isbn"
@@ -38,7 +39,11 @@ func (g *HCGetter) Search(ctx context.Context, query string) ([]SearchResource, 
 	workIDs := []int64{}
 
 	// Try a lookup by ASIN/ISBN if the query looks like one
-	if _asin.Match([]byte(query)) || isbn.Validate(query) {
+	asin, isASIN := parseASIN(query)
+	if isASIN || isbn.Validate(query) {
+		if isASIN {
+			query = asin
+		}
 		resp, err := hardcover.GetWorkByASINISBN(ctx, g.gql, query)
 		if err != nil {
 			return nil, fmt.Errorf("looking up: %w", err)
@@ -55,51 +60,68 @@ func (g *HCGetter) Search(ctx context.Context, query string) ([]SearchResource, 
 		workIDs = resp.Search.Ids
 	}
 
-	wg := sync.WaitGroup{}
-	mu := sync.Mutex{}
-
 	results := []SearchResource{}
-
-	for _, workID := range workIDs {
-		wg.Go(func() {
-			id := workID
-
-			bytes, _, err := g.GetWork(ctx, id, nil)
-			if err != nil {
-				return
-			}
-
-			var workRsc workResource
-			err = json.Unmarshal(bytes, &workRsc)
-			if err != nil {
-				return
-			}
-
-			if len(workRsc.Authors) == 0 {
-				Log(ctx).Warn("work is missing an author", "workID", id, "err", err)
-				return
-			}
-
-			mu.Lock()
-			defer mu.Unlock()
-
-			results = append(results, SearchResource{
-				BookID: workRsc.BestBookID,
-				WorkID: workRsc.ForeignID,
-				Author: SearchResourceAuthor{
-					ID: workRsc.Authors[0].ForeignID,
-				},
-			})
-		})
+	if len(workIDs) == 0 {
+		return results, nil
 	}
 
-	wg.Wait()
+	// Fetch every hit with one query.
+	resp, err := hardcover.GetWorks(ctx, g.gql, workIDs)
+	if err != nil {
+		return nil, fmt.Errorf("getting search results: %w", err)
+	}
+	hits := map[int64]hardcover.WorkWithEditions{}
+	for _, b := range resp.Books {
+		hits[b.Id] = b.WorkWithEditions
+	}
+
+	for _, workID := range workIDs {
+		hit, ok := hits[workID]
+		if !ok {
+			continue
+		}
+
+		var workRsc workResource
+		if hit.Canonical_id != 0 {
+			// Merged into another work, so look that one up instead.
+			bytes, _, err := g.GetWork(ctx, hit.Canonical_id, nil)
+			if err != nil {
+				Log(ctx).Warn("problem getting canonical work", "workID", workID, "err", err)
+				continue
+			}
+			if err := json.Unmarshal(bytes, &workRsc); err != nil {
+				Log(ctx).Warn("problem unmarshaling canonical work", "workID", workID, "err", err)
+				continue
+			}
+		} else {
+			workRsc, err = g.saveWork(ctx, hit)
+			if err != nil {
+				Log(ctx).Warn("skipping search result", "workID", workID, "err", err)
+				continue
+			}
+		}
+
+		if len(workRsc.Authors) == 0 {
+			Log(ctx).Warn("work is missing an author", "workID", workID)
+			continue
+		}
+
+		results = append(results, SearchResource{
+			BookID: workRsc.BestBookID,
+			WorkID: workRsc.ForeignID,
+			Author: SearchResourceAuthor{
+				ID: workRsc.Authors[0].ForeignID,
+			},
+		})
+	}
 
 	return results, nil
 }
 
-// GetWork returns the canonical edition for a work.
-func (g *HCGetter) GetWork(ctx context.Context, workID int64, saveEditions editionsCallback) ([]byte, int64, error) {
+// GetWork returns a work with its editions. The editions are already in the
+// response so they're saved here instead of with the callback, which would load
+// them again one at a time.
+func (g *HCGetter) GetWork(ctx context.Context, workID int64, _ editionsCallback) ([]byte, int64, error) {
 	if workID == 0 {
 		return nil, 0, errors.Join(errBadRequest, errors.New("work ID missing"))
 	}
@@ -121,39 +143,215 @@ func (g *HCGetter) GetWork(ctx context.Context, workID int64, saveEditions editi
 	}
 
 	if resp.Books_by_pk.Canonical_id != 0 {
-		return g.GetWork(ctx, resp.Books_by_pk.Canonical_id, saveEditions)
+		return g.GetWork(ctx, resp.Books_by_pk.Canonical_id, nil)
 	}
 
-	if saveEditions != nil {
-		editions := map[editionDedupe]workResource{}
-		for _, e := range resp.Books_by_pk.Editions {
-			key := editionDedupe{
-				title:    strings.ToUpper(e.Title),
-				language: e.Language.Code3,
-				audio:    e.Audio_seconds != 0,
-			}
-			if _, ok := editions[key]; ok {
-				continue // Already saw an edition similar to this one.
-			}
-
-			work, err := mapHardcoverToWorkResource(ctx, e.EditionInfo, resp.Books_by_pk.WorkInfo)
-			if err != nil {
-				continue
-			}
-			editions[key] = work
-		}
-		saveEditions(slices.Collect(maps.Values(editions))...)
-	}
-
-	author, err := bestAuthor(hardcover.AsContributions(resp.Books_by_pk.Contributions))
+	workRsc, err := g.saveWork(ctx, resp.Books_by_pk.WorkWithEditions)
 	if err != nil {
 		return nil, 0, err
 	}
-	authorID := author.Id
 
-	editionID := bestHardcoverEdition(resp.Books_by_pk.DefaultEditions, authorID)
-	workBytes, _, authorID, err = g.GetBook(ctx, editionID, saveEditions)
-	return workBytes, authorID, err
+	workBytes, err = json.Marshal(workRsc)
+	if err != nil {
+		return nil, 0, fmt.Errorf("marshaling work: %w", err)
+	}
+
+	return workBytes, workRsc.Authors[0].ForeignID, nil
+}
+
+// saveWork maps a work and its editions and caches all of them, so that nothing
+// needs to be requested again for them.
+func (g *HCGetter) saveWork(ctx context.Context, w hardcover.WorkWithEditions) (workResource, error) {
+	// Keep whichever editions we were already serving, even if they look like
+	// duplicates, because clients might be using them.
+	keep := map[int64]struct{}{}
+	var cached workResource
+	if cachedBytes, ok := g.cache.Get(ctx, WorkKey(w.Id)); ok && !slices.Equal(cachedBytes, _missing) {
+		if err := json.Unmarshal(cachedBytes, &cached); err != nil {
+			Log(ctx).Warn("problem unmarshaling cached work", "workID", w.Id, "err", err)
+		}
+		for _, b := range cached.Books {
+			keep[b.ForeignID] = struct{}{}
+		}
+	}
+
+	work, editions, err := mapHardcoverWork(ctx, w, keep)
+	if err != nil {
+		return workResource{}, err
+	}
+
+	// If we weren't given every edition then one which is missing might still
+	// exist, so carry it over.
+	if len(w.Editions) >= _hcEditionLimit {
+		for _, b := range cached.Books {
+			if !slices.ContainsFunc(w.Editions, func(e hardcover.WorkWithEditionsEditions) bool { return e.Id == b.ForeignID }) {
+				work.Books = append(work.Books, b)
+			}
+		}
+		slices.SortFunc(work.Books, func(a, b bookResource) int { return cmp.Compare(a.ForeignID, b.ForeignID) })
+	}
+
+	for _, e := range editions {
+		out, err := json.Marshal(e)
+		if err != nil {
+			return workResource{}, fmt.Errorf("marshaling edition: %w", err)
+		}
+		book := e.Books[0]
+		g.cache.Set(ctx, BookKey(book.ForeignID), out, fuzz(_editionTTL, 2.0))
+
+		lookup, err := json.Marshal(lookupResource{EditionID: book.ForeignID})
+		if err != nil {
+			return workResource{}, fmt.Errorf("marshaling lookup: %w", err)
+		}
+		if _asin.Match([]byte(book.Asin)) {
+			g.cache.Set(ctx, asinKey(book.Asin), lookup, 24*time.Hour*365)
+		}
+		if parsed, err := isbn.Parse(book.Isbn13); err == nil && parsed != nil {
+			g.cache.Set(ctx, isbnKey(*parsed), lookup, 24*time.Hour*365)
+		}
+	}
+
+	out, err := json.Marshal(work)
+	if err != nil {
+		return workResource{}, fmt.Errorf("marshaling work: %w", err)
+	}
+	g.cache.Set(ctx, WorkKey(work.ForeignID), out, fuzz(_workTTL, 1.5))
+
+	return work, nil
+}
+
+// mapHardcoverWork returns a work with all of its distinct editions, and each
+// of those editions wrapped in a work of its own. Editions with the same title,
+// language and medium are dropped unless their ID is in keep.
+func mapHardcoverWork(ctx context.Context, w hardcover.WorkWithEditions, keep map[int64]struct{}) (workResource, []workResource, error) {
+	author, err := bestAuthor(hardcover.AsContributions(w.Contributions))
+	if err != nil {
+		return workResource{}, nil, err
+	}
+	if len(w.Editions) == 0 {
+		// The work does exist, so don't let this be mistaken for a 404.
+		return workResource{}, nil, errors.Join(errBadRequest, errors.New("no editions"))
+	}
+
+	// Put the best edition first so it's never dropped as a duplicate. If the
+	// work doesn't have a usable default we'll go with the highest score.
+	bestID := bestHardcoverEdition(w.DefaultEditions, author.Id)
+	ordered := slices.Clone(w.Editions)
+	slices.SortStableFunc(ordered, func(a, b hardcover.WorkWithEditionsEditions) int {
+		return cmp.Compare(btoi(b.Id == bestID), btoi(a.Id == bestID))
+	})
+
+	seen := map[editionDedupe]struct{}{}
+	editions := []workResource{}
+	for _, e := range ordered {
+		key := editionDedupe{
+			title:    strings.ToUpper(e.Title),
+			language: e.Language.Code3,
+			audio:    e.Audio_seconds != 0,
+		}
+		_, dupe := seen[key]
+		_, kept := keep[e.Id]
+		if dupe && !kept {
+			continue // Already saw an edition similar to this one.
+		}
+		seen[key] = struct{}{}
+
+		edition, err := mapHardcoverToWorkResource(ctx, e.EditionInfo, w.WorkInfo)
+		if err != nil {
+			return workResource{}, nil, fmt.Errorf("mapping edition %d: %w", e.Id, err)
+		}
+		edition.BestBookID = ordered[0].Id
+		editions = append(editions, edition)
+	}
+
+	title, fullTitle := hardcoverTitles(editions)
+	for idx := range editions {
+		editions[idx].Title = title
+		editions[idx].ShortTitle = title
+		editions[idx].FullTitle = fullTitle
+	}
+
+	work := editions[0]
+	work.Books = []bookResource{}
+	for _, e := range editions {
+		work.Books = append(work.Books, e.Books[0])
+	}
+	slices.SortFunc(work.Books, func(a, b bookResource) int { return cmp.Compare(a.ForeignID, b.ForeignID) })
+
+	return work, editions, nil
+}
+
+// joinSubtitle returns the title, and the title with its subtitle.
+func joinSubtitle(title, subtitle string) (string, string) {
+	title, subtitle = strings.TrimSpace(title), strings.TrimSpace(subtitle)
+	if subtitle == "" || strings.Contains(strings.ToUpper(title), strings.ToUpper(subtitle)) {
+		return title, title
+	}
+	return title, title + ": " + subtitle
+}
+
+// hardcoverTitles picks the names for a work, given one resource per edition
+// with the best edition first. Hardcover fills in a work's title and subtitle
+// from any of its editions, so "Dune" has the subtitle "Teacher's Book" and
+// "The Princes of Ireland" is called "Príncipes de Irlanda".
+//
+// Plenty of editions have the wrong language or none, so we only replace a
+// title when a foreign edition has it and no other edition does.
+func hardcoverTitles(editions []workResource) (title string, fullTitle string) {
+	title, fullTitle = editions[0].Title, editions[0].FullTitle
+
+	english, unknown, foreign := []bookResource{}, []bookResource{}, []bookResource{}
+	for _, e := range editions {
+		switch b := e.Books[0]; b.Language {
+		case "eng":
+			english = append(english, b)
+		case "":
+			unknown = append(unknown, b)
+		default:
+			foreign = append(foreign, b)
+		}
+	}
+	if len(english) == 0 {
+		return title, fullTitle
+	}
+
+	on := func(books []bookResource, s string) bool {
+		s = looseTitle(s)
+		return s == "" || slices.ContainsFunc(books, func(b bookResource) bool {
+			return strings.Contains(looseTitle(b.FullTitle), s)
+		})
+	}
+
+	if on(foreign, title) && !on(english, title) && !on(unknown, title) {
+		idx := slices.IndexFunc(english, func(b bookResource) bool { return looseTitle(b.ShortTitle) != "" })
+		if idx == -1 {
+			return title, fullTitle
+		}
+		// If this isn't unique we'll fall back to Hardcover's title.
+		return strings.TrimSpace(english[idx].ShortTitle), title
+	}
+	if !on(english, strings.TrimPrefix(fullTitle, title+": ")) {
+		return title, title
+	}
+	return title, fullTitle
+}
+
+// looseTitle lowercases a title and drops its punctuation. The padding keeps
+// "Roman" from being found in "Romance".
+func looseTitle(s string) string {
+	s = strings.ToLower(strings.NewReplacer("'", "", "’", "").Replace(s))
+	words := strings.FieldsFunc(s, func(r rune) bool { return !unicode.IsLetter(r) && !unicode.IsDigit(r) })
+	if len(words) == 0 {
+		return ""
+	}
+	return " " + strings.Join(words, " ") + " "
+}
+
+func btoi(b bool) int {
+	if b {
+		return 1
+	}
+	return 0
 }
 
 // GetBook looks up a GR book (edition) in Hardcover's mappings.
@@ -183,6 +381,15 @@ func (g *HCGetter) GetBook(ctx context.Context, editionID int64, _ editionsCallb
 	if err != nil {
 		return nil, 0, 0, fmt.Errorf("mapping for book: %w", err)
 	}
+
+	// Name it the same as the work, which has all of the editions to go by.
+	if byt, _, err := g.GetWork(ctx, workRsc.ForeignID, nil); err == nil {
+		var w workResource
+		if err := json.Unmarshal(byt, &w); err == nil && w.ForeignID == workRsc.ForeignID {
+			workRsc.Title, workRsc.ShortTitle, workRsc.FullTitle = w.Title, w.ShortTitle, w.FullTitle
+		}
+	}
+
 	out, err := json.Marshal(workRsc)
 	if err != nil {
 		return nil, 0, 0, fmt.Errorf("marshaling work: %w", err)
@@ -293,14 +500,7 @@ func mapHardcoverToWorkResource(ctx context.Context, edition hardcover.EditionIn
 		Series:      series, // TODO:: Doesn't fully work yet #17.
 	}
 
-	workTitle := work.Title
-	workFullTitle := workTitle
-	workSubtitle := work.Subtitle
-
-	if workSubtitle != "" {
-		workTitle = strings.ReplaceAll(workTitle, ": "+workSubtitle, "")
-		workFullTitle = workTitle + ": " + workSubtitle
-	}
+	workTitle, workFullTitle := joinSubtitle(work.Title, work.Subtitle)
 
 	workRsc := workResource{
 		Title:          workTitle,
@@ -328,40 +528,138 @@ func mapHardcoverToWorkResource(ctx context.Context, edition hardcover.EditionIn
 	return workRsc, nil
 }
 
-// GetAuthorBooks returns all GR book (edition) IDs.
-func (g *HCGetter) GetAuthorBooks(ctx context.Context, authorID int64) iter.Seq[int64] {
-	return func(yield func(int64) bool) {
-		limit, offset := int64(100), int64(0)
-		for {
-			editions, err := hardcover.GetAuthorEditions(ctx, g.gql, authorID, limit, offset)
+// _hcAuthorPage is how many works we request at a time. Hardcover returned 200
+// works with their editions in about a second, but that's already 4MB.
+const _hcAuthorPage = int64(100)
+
+// _hcEditionLimit is the limit in the WorkWithEditions fragment.
+const _hcEditionLimit = 200
+
+// _hcRetries is how long to wait before each retry of an author's works.
+var _hcRetries = []time.Duration{5 * time.Second, 30 * time.Second}
+
+// hcRetry calls f until it succeeds or there are no more waits.
+func hcRetry(ctx context.Context, waits []time.Duration, f func() error) error {
+	err := f()
+	for _, wait := range waits {
+		if err == nil {
+			return nil
+		}
+		Log(ctx).Warn("retrying", "err", err, "wait", wait.String())
+		select {
+		case <-ctx.Done():
+			return errors.Join(err, ctx.Err())
+		case <-time.After(wait):
+		}
+		err = f()
+	}
+	return err
+}
+
+// getAuthorPage fetches one page of an author's works, with their editions and
+// series, and caches all of it. Only works with this author as their primary
+// author are returned. The boolean is false if this was the last page.
+func (g *HCGetter) getAuthorPage(ctx context.Context, authorID int64, offset int64, retries []time.Duration) ([]workResource, bool, error) {
+	var resp *hardcover.GetAuthorWorksResponse
+	err := hcRetry(ctx, retries, func() (err error) {
+		resp, err = hardcover.GetAuthorWorks(ctx, g.gql, authorID, _hcAuthorPage, offset)
+		return err
+	})
+	if err != nil {
+		return nil, false, fmt.Errorf("getting author works: %w", err)
+	}
+
+	works := []workResource{}
+	for _, b := range resp.Books {
+		author, err := bestAuthor(hardcover.AsContributions(b.Contributions))
+		if err != nil || author.Id != authorID {
+			continue // Ignore anything that doesn't have this as the primary author.
+		}
+		work, err := g.saveWork(ctx, b.WorkWithEditions)
+		if err != nil {
+			Log(ctx).Debug("skipping work", "workID", b.Id, "authorID", authorID, "err", err)
+			continue
+		}
+		works = append(works, work)
+	}
+
+	if err := g.saveSeries(ctx, works, retries); err != nil {
+		// Not fatal, they'll be fetched one by one if they're needed.
+		Log(ctx).Warn("problem getting author's series", "authorID", authorID, "err", err)
+	}
+
+	return works, int64(len(resp.Books)) >= _hcAuthorPage, nil
+}
+
+// saveSeries fetches and caches any series the works belong to, unless we have
+// them and they'll outlast the author. If they expired first they'd all have to
+// be fetched one by one the next time a work is added to the author.
+func (g *HCGetter) saveSeries(ctx context.Context, works []workResource, retries []time.Duration) error {
+	seriesIDs := []int64{}
+	for _, w := range works {
+		for _, s := range w.Series {
+			seriesIDs = append(seriesIDs, s.ForeignID)
+		}
+	}
+	slices.Sort(seriesIDs)
+	seriesIDs = slices.DeleteFunc(slices.Compact(seriesIDs), func(id int64) bool {
+		_, ttl, ok := g.cache.GetWithTTL(ctx, seriesKey(id))
+		return ok && ttl > _authorTTL*3/2
+	})
+
+	for ids := range slices.Chunk(seriesIDs, 100) {
+		var resp *hardcover.GetManySeriesResponse
+		err := hcRetry(ctx, retries, func() (err error) {
+			resp, err = hardcover.GetManySeries(ctx, g.gql, ids)
+			return err
+		})
+		if err != nil {
+			return fmt.Errorf("getting %d series: %w", len(ids), err)
+		}
+		for _, s := range resp.Series {
+			if len(s.Book_series) >= 1000 {
+				continue // There's more of it, so leave it for GetSeries.
+			}
+			books := []hardcover.GetSeriesSeries_by_pkSeriesBook_series{}
+			for _, bs := range s.Book_series {
+				books = append(books, hardcover.GetSeriesSeries_by_pkSeriesBook_series(bs))
+			}
+			links, _ := seriesLinks(books, 0)
+			out, err := json.Marshal(SeriesResource{
+				Title:       s.Name,
+				Description: s.Description,
+				ForeignID:   s.Id,
+				LinkItems:   links,
+			})
 			if err != nil {
-				Log(ctx).Warn("problem getting author editions", "err", err, "authorID", authorID)
+				return fmt.Errorf("marshaling series: %w", err)
+			}
+			g.cache.Set(ctx, seriesKey(s.Id), out, _seriesTTL)
+		}
+	}
+	return nil
+}
+
+// GetAuthorBooks returns the best edition of all the author's works. The works
+// are cached before they're returned, so looking them up is free.
+func (g *HCGetter) GetAuthorBooks(ctx context.Context, authorID int64) iter.Seq2[int64, error] {
+	return func(yield func(int64, error) bool) {
+		for offset := int64(0); ; offset += _hcAuthorPage {
+			works, more, err := g.getAuthorPage(ctx, authorID, offset, _hcRetries)
+			if err != nil {
+				yield(0, fmt.Errorf("getting works from %d: %w", offset, err))
 				return
 			}
 
-			if len(editions.Authors_by_pk.Contributions) == 0 {
-				break // All done.
-			}
-
-			for _, c := range editions.Authors_by_pk.Contributions {
-				author, err := bestAuthor(hardcover.AsContributions(c.Book.Contributions))
-				if err != nil {
-					continue
-				}
-				if author.Id != authorID {
-					continue // Ignore anything that doesn't have this as the primary author.
-				}
-
-				editionID := bestHardcoverEdition(c.Book.DefaultEditions, authorID)
-				if editionID == 0 {
-					continue // Shouldn't happen.
-				}
-				if !yield(editionID) {
+			for _, w := range works {
+				if !yield(w.BestBookID, nil) {
 					return
 				}
 			}
 
-			offset += limit
+			if !more {
+				return
+			}
 		}
 	}
 }
@@ -482,54 +780,72 @@ func (g *HCGetter) GetAuthor(ctx context.Context, authorID int64) ([]byte, error
 		return nil, errors.Join(errBadRequest, errors.New("author ID missing"))
 	}
 
-	resp, err := hardcover.GetAuthorEditions(ctx, g.gql, authorID, 20, 0)
-	if err != nil {
-		return nil, fmt.Errorf("getting author editions: %w", err)
-	}
-
-	if resp.Authors_by_pk.Id == 0 {
-		return nil, errors.Join(errNotFound, fmt.Errorf("invalid author editions"))
-	}
-
-	author, err := bestAuthor(hardcover.AsContributions(resp.Authors_by_pk.Contributions))
-	if err != nil {
-		return nil, err
-	}
-	if author.Id != authorID {
-		Log(ctx).Warn("author mismatch, possibly merged?", "expected", authorID, "got", author.Id)
-		return nil, errors.Join(errNotFound, fmt.Errorf("author mismatch"))
-	}
-
-	for _, cc := range resp.Authors_by_pk.Contributions {
-		editionID := bestHardcoverEdition(cc.Book.DefaultEditions, authorID)
-		if editionID == 0 {
-			continue
-		}
-		workBytes, _, _, err := g.GetBook(ctx, editionID, nil)
+	for offset := int64(0); ; offset += _hcAuthorPage {
+		works, more, err := g.getAuthorPage(ctx, authorID, offset, nil) // Someone's waiting, so don't retry.
 		if err != nil {
-			Log(ctx).Warn("problem getting initial book for author", "err", err, "editionID", editionID, "authorID", authorID)
-			return nil, fmt.Errorf("initial edition: %w", err)
+			return nil, err
+		}
+		if len(works) == 0 && more {
+			continue // Mostly a contributor to other people's books.
+		}
+		if len(works) == 0 {
+			Log(ctx).Warn("no valid works found", "authorID", authorID)
+			return nil, errors.Join(errNotFound, fmt.Errorf("no valid works found"))
 		}
 
-		var w workResource
-		err = json.Unmarshal(workBytes, &w)
-		if err != nil {
-			Log(ctx).Warn("problem unmarshaling work for author", "err", err, "bookID", editionID)
-			_ = g.cache.Expire(ctx, BookKey(editionID))
-			return nil, fmt.Errorf("unmarshaling: %w", err)
-		}
-
-		author := w.Authors[0]
-		author.Works = []workResource{w}
+		author := works[0].Authors[0]
+		slices.SortFunc(works, func(a, b workResource) int { return cmp.Compare(a.ForeignID, b.ForeignID) })
+		author.Works = works
+		author.Series = g.cachedSeries(ctx, works)
 
 		return json.Marshal(author)
 	}
-
-	Log(ctx).Warn("no valid works found", "authorID", authorID)
-	return nil, errors.Join(errNotFound, fmt.Errorf("no valid works found"))
 }
 
-// GetSeries isn't implemented yet.
+// cachedSeries returns the series we have for the given works.
+func (g *HCGetter) cachedSeries(ctx context.Context, works []workResource) []SeriesResource {
+	series := map[int64]SeriesResource{}
+	for _, w := range works {
+		for _, s := range w.Series {
+			if _, ok := series[s.ForeignID]; ok {
+				continue
+			}
+			seriesBytes, ok := g.cache.Get(ctx, seriesKey(s.ForeignID))
+			if !ok || slices.Equal(seriesBytes, _missing) {
+				continue
+			}
+			var ss SeriesResource
+			if err := json.Unmarshal(seriesBytes, &ss); err != nil {
+				Log(ctx).Warn("problem unmarshaling series", "seriesID", s.ForeignID, "err", err)
+				continue
+			}
+			series[s.ForeignID] = ss
+		}
+	}
+	return slices.SortedFunc(maps.Values(series), func(a, b SeriesResource) int { return cmp.Compare(a.ForeignID, b.ForeignID) })
+}
+
+// seriesLinks maps a series' books, which must be sorted by position and then
+// popularity. Less popular books are skipped if they share a position. The last
+// position is returned so the next page can continue from it.
+func seriesLinks(books []hardcover.GetSeriesSeries_by_pkSeriesBook_series, lastPosition float32) ([]seriesWorkLinkResource, float32) {
+	links := []seriesWorkLinkResource{}
+	for _, bs := range books {
+		if lastPosition > 0 && bs.Position == lastPosition {
+			continue
+		}
+		links = append(links, seriesWorkLinkResource{
+			ForeignWorkID:    bs.Book_id,
+			PositionInSeries: bs.Details,
+			SeriesPosition:   int(bs.Position),
+			Primary:          bs.Featured,
+		})
+		lastPosition = bs.Position
+	}
+	return links, lastPosition
+}
+
+// GetSeries returns a series with all of its works.
 func (g *HCGetter) GetSeries(ctx context.Context, seriesID int64) (*SeriesResource, error) {
 	seriesRsc := &SeriesResource{
 		LinkItems: []seriesWorkLinkResource{},
@@ -546,6 +862,10 @@ func (g *HCGetter) GetSeries(ctx context.Context, seriesID int64) (*SeriesResour
 			return nil, fmt.Errorf("getting series %d: %w", seriesID, err)
 		}
 
+		if series.Series_by_pk.Id == 0 {
+			return nil, errors.Join(errNotFound, fmt.Errorf("invalid series"))
+		}
+
 		seriesRsc.Title = series.Series_by_pk.Name
 		seriesRsc.Description = series.Series_by_pk.Description
 		seriesRsc.ForeignID = series.Series_by_pk.Id
@@ -554,19 +874,9 @@ func (g *HCGetter) GetSeries(ctx context.Context, seriesID int64) (*SeriesResour
 			break
 		}
 
-		for _, bs := range series.Series_by_pk.Book_series {
-			if lastPosition > 0 && bs.Position == lastPosition {
-				// Skip less popular duplicates.
-				continue
-			}
-			seriesRsc.LinkItems = append(seriesRsc.LinkItems, seriesWorkLinkResource{
-				ForeignWorkID:    bs.Book_id,
-				PositionInSeries: bs.Details,
-				SeriesPosition:   int(bs.Position),
-				Primary:          bs.Featured,
-			})
-			lastPosition = bs.Position
-		}
+		links, last := seriesLinks(series.Series_by_pk.Book_series, lastPosition)
+		seriesRsc.LinkItems = append(seriesRsc.LinkItems, links...)
+		lastPosition = last
 
 		if len(seriesRsc.LinkItems) >= int(series.Series_by_pk.Books_count) {
 			break

@@ -702,237 +702,120 @@ func (v *GetAuthorAuthors_by_pkAuthors) GetLocation() string { return v.Location
 // GetSlug returns GetAuthorAuthors_by_pkAuthors.Slug, and is useful for accessing the field via an interface.
 func (v *GetAuthorAuthors_by_pkAuthors) GetSlug() string { return v.Slug }
 
-// GetAuthorEditionsAuthors_by_pkAuthors includes the requested fields of the GraphQL type authors.
-// The GraphQL type's documentation follows.
-//
-// columns and relationships of "authors"
-type GetAuthorEditionsAuthors_by_pkAuthors struct {
-	AuthorInfo `json:"-"`
-	// An array relationship
-	Contributions []GetAuthorEditionsAuthors_by_pkAuthorsContributions `json:"contributions"`
+// GetAuthorResponse is returned by GetAuthor on success.
+type GetAuthorResponse struct {
+	// fetch data from the table: "authors" using primary key columns
+	Authors_by_pk GetAuthorAuthors_by_pkAuthors `json:"authors_by_pk"`
 }
 
-// GetContributions returns GetAuthorEditionsAuthors_by_pkAuthors.Contributions, and is useful for accessing the field via an interface.
-func (v *GetAuthorEditionsAuthors_by_pkAuthors) GetContributions() []GetAuthorEditionsAuthors_by_pkAuthorsContributions {
-	return v.Contributions
-}
+// GetAuthors_by_pk returns GetAuthorResponse.Authors_by_pk, and is useful for accessing the field via an interface.
+func (v *GetAuthorResponse) GetAuthors_by_pk() GetAuthorAuthors_by_pkAuthors { return v.Authors_by_pk }
 
-// GetId returns GetAuthorEditionsAuthors_by_pkAuthors.Id, and is useful for accessing the field via an interface.
-func (v *GetAuthorEditionsAuthors_by_pkAuthors) GetId() int64 { return v.AuthorInfo.Id }
-
-// GetName returns GetAuthorEditionsAuthors_by_pkAuthors.Name, and is useful for accessing the field via an interface.
-func (v *GetAuthorEditionsAuthors_by_pkAuthors) GetName() string { return v.AuthorInfo.Name }
-
-// GetSlug returns GetAuthorEditionsAuthors_by_pkAuthors.Slug, and is useful for accessing the field via an interface.
-func (v *GetAuthorEditionsAuthors_by_pkAuthors) GetSlug() string { return v.AuthorInfo.Slug }
-
-// GetBio returns GetAuthorEditionsAuthors_by_pkAuthors.Bio, and is useful for accessing the field via an interface.
-func (v *GetAuthorEditionsAuthors_by_pkAuthors) GetBio() string { return v.AuthorInfo.Bio }
-
-// GetCached_image returns GetAuthorEditionsAuthors_by_pkAuthors.Cached_image, and is useful for accessing the field via an interface.
-func (v *GetAuthorEditionsAuthors_by_pkAuthors) GetCached_image() json.RawMessage {
-	return v.AuthorInfo.Cached_image
-}
-
-func (v *GetAuthorEditionsAuthors_by_pkAuthors) UnmarshalJSON(b []byte) error {
-
-	if string(b) == "null" {
-		return nil
-	}
-
-	var firstPass struct {
-		*GetAuthorEditionsAuthors_by_pkAuthors
-		graphql.NoUnmarshalJSON
-	}
-	firstPass.GetAuthorEditionsAuthors_by_pkAuthors = v
-
-	err := json.Unmarshal(b, &firstPass)
-	if err != nil {
-		return err
-	}
-
-	err = json.Unmarshal(
-		b, &v.AuthorInfo)
-	if err != nil {
-		return err
-	}
-	return nil
-}
-
-type __premarshalGetAuthorEditionsAuthors_by_pkAuthors struct {
-	Contributions []GetAuthorEditionsAuthors_by_pkAuthorsContributions `json:"contributions"`
-
-	Id int64 `json:"id"`
-
-	Name string `json:"name"`
-
-	Slug string `json:"slug"`
-
-	Bio string `json:"bio"`
-
-	Cached_image json.RawMessage `json:"cached_image"`
-}
-
-func (v *GetAuthorEditionsAuthors_by_pkAuthors) MarshalJSON() ([]byte, error) {
-	premarshaled, err := v.__premarshalJSON()
-	if err != nil {
-		return nil, err
-	}
-	return json.Marshal(premarshaled)
-}
-
-func (v *GetAuthorEditionsAuthors_by_pkAuthors) __premarshalJSON() (*__premarshalGetAuthorEditionsAuthors_by_pkAuthors, error) {
-	var retval __premarshalGetAuthorEditionsAuthors_by_pkAuthors
-
-	retval.Contributions = v.Contributions
-	retval.Id = v.AuthorInfo.Id
-	retval.Name = v.AuthorInfo.Name
-	retval.Slug = v.AuthorInfo.Slug
-	retval.Bio = v.AuthorInfo.Bio
-	retval.Cached_image = v.AuthorInfo.Cached_image
-	return &retval, nil
-}
-
-// GetAuthorEditionsAuthors_by_pkAuthorsContributions includes the requested fields of the GraphQL type contributions.
-// The GraphQL type's documentation follows.
-//
-// columns and relationships of "contributions"
-type GetAuthorEditionsAuthors_by_pkAuthorsContributions struct {
-	Contributions `json:"-"`
-	// An object relationship
-	Book GetAuthorEditionsAuthors_by_pkAuthorsContributionsBookBooks `json:"book"`
-}
-
-// GetBook returns GetAuthorEditionsAuthors_by_pkAuthorsContributions.Book, and is useful for accessing the field via an interface.
-func (v *GetAuthorEditionsAuthors_by_pkAuthorsContributions) GetBook() GetAuthorEditionsAuthors_by_pkAuthorsContributionsBookBooks {
-	return v.Book
-}
-
-// GetContribution returns GetAuthorEditionsAuthors_by_pkAuthorsContributions.Contribution, and is useful for accessing the field via an interface.
-func (v *GetAuthorEditionsAuthors_by_pkAuthorsContributions) GetContribution() string {
-	return v.Contributions.Contribution
-}
-
-// GetAuthor returns GetAuthorEditionsAuthors_by_pkAuthorsContributions.Author, and is useful for accessing the field via an interface.
-func (v *GetAuthorEditionsAuthors_by_pkAuthorsContributions) GetAuthor() ContributionsAuthorAuthors {
-	return v.Contributions.Author
-}
-
-func (v *GetAuthorEditionsAuthors_by_pkAuthorsContributions) UnmarshalJSON(b []byte) error {
-
-	if string(b) == "null" {
-		return nil
-	}
-
-	var firstPass struct {
-		*GetAuthorEditionsAuthors_by_pkAuthorsContributions
-		graphql.NoUnmarshalJSON
-	}
-	firstPass.GetAuthorEditionsAuthors_by_pkAuthorsContributions = v
-
-	err := json.Unmarshal(b, &firstPass)
-	if err != nil {
-		return err
-	}
-
-	err = json.Unmarshal(
-		b, &v.Contributions)
-	if err != nil {
-		return err
-	}
-	return nil
-}
-
-type __premarshalGetAuthorEditionsAuthors_by_pkAuthorsContributions struct {
-	Book GetAuthorEditionsAuthors_by_pkAuthorsContributionsBookBooks `json:"book"`
-
-	Contribution string `json:"contribution"`
-
-	Author ContributionsAuthorAuthors `json:"author"`
-}
-
-func (v *GetAuthorEditionsAuthors_by_pkAuthorsContributions) MarshalJSON() ([]byte, error) {
-	premarshaled, err := v.__premarshalJSON()
-	if err != nil {
-		return nil, err
-	}
-	return json.Marshal(premarshaled)
-}
-
-func (v *GetAuthorEditionsAuthors_by_pkAuthorsContributions) __premarshalJSON() (*__premarshalGetAuthorEditionsAuthors_by_pkAuthorsContributions, error) {
-	var retval __premarshalGetAuthorEditionsAuthors_by_pkAuthorsContributions
-
-	retval.Book = v.Book
-	retval.Contribution = v.Contributions.Contribution
-	retval.Author = v.Contributions.Author
-	return &retval, nil
-}
-
-// GetAuthorEditionsAuthors_by_pkAuthorsContributionsBookBooks includes the requested fields of the GraphQL type books.
+// GetAuthorWorksBooks includes the requested fields of the GraphQL type books.
 // The GraphQL type's documentation follows.
 //
 // columns and relationships of "books"
-type GetAuthorEditionsAuthors_by_pkAuthorsContributionsBookBooks struct {
-	Id              int64  `json:"id"`
-	Title           string `json:"title"`
-	Ratings_count   int64  `json:"ratings_count"`
-	DefaultEditions `json:"-"`
+type GetAuthorWorksBooks struct {
+	WorkWithEditions `json:"-"`
 }
 
-// GetId returns GetAuthorEditionsAuthors_by_pkAuthorsContributionsBookBooks.Id, and is useful for accessing the field via an interface.
-func (v *GetAuthorEditionsAuthors_by_pkAuthorsContributionsBookBooks) GetId() int64 { return v.Id }
-
-// GetTitle returns GetAuthorEditionsAuthors_by_pkAuthorsContributionsBookBooks.Title, and is useful for accessing the field via an interface.
-func (v *GetAuthorEditionsAuthors_by_pkAuthorsContributionsBookBooks) GetTitle() string {
-	return v.Title
+// GetEditions returns GetAuthorWorksBooks.Editions, and is useful for accessing the field via an interface.
+func (v *GetAuthorWorksBooks) GetEditions() []WorkWithEditionsEditions {
+	return v.WorkWithEditions.Editions
 }
 
-// GetRatings_count returns GetAuthorEditionsAuthors_by_pkAuthorsContributionsBookBooks.Ratings_count, and is useful for accessing the field via an interface.
-func (v *GetAuthorEditionsAuthors_by_pkAuthorsContributionsBookBooks) GetRatings_count() int64 {
-	return v.Ratings_count
+// GetId returns GetAuthorWorksBooks.Id, and is useful for accessing the field via an interface.
+func (v *GetAuthorWorksBooks) GetId() int64 { return v.WorkWithEditions.WorkInfo.Id }
+
+// GetTitle returns GetAuthorWorksBooks.Title, and is useful for accessing the field via an interface.
+func (v *GetAuthorWorksBooks) GetTitle() string { return v.WorkWithEditions.WorkInfo.Title }
+
+// GetSubtitle returns GetAuthorWorksBooks.Subtitle, and is useful for accessing the field via an interface.
+func (v *GetAuthorWorksBooks) GetSubtitle() string { return v.WorkWithEditions.WorkInfo.Subtitle }
+
+// GetDescription returns GetAuthorWorksBooks.Description, and is useful for accessing the field via an interface.
+func (v *GetAuthorWorksBooks) GetDescription() string { return v.WorkWithEditions.WorkInfo.Description }
+
+// GetRelease_date returns GetAuthorWorksBooks.Release_date, and is useful for accessing the field via an interface.
+func (v *GetAuthorWorksBooks) GetRelease_date() string {
+	return v.WorkWithEditions.WorkInfo.Release_date
 }
 
-// GetContributions returns GetAuthorEditionsAuthors_by_pkAuthorsContributionsBookBooks.Contributions, and is useful for accessing the field via an interface.
-func (v *GetAuthorEditionsAuthors_by_pkAuthorsContributionsBookBooks) GetContributions() []DefaultEditionsContributions {
-	return v.DefaultEditions.Contributions
+// GetCached_tags returns GetAuthorWorksBooks.Cached_tags, and is useful for accessing the field via an interface.
+func (v *GetAuthorWorksBooks) GetCached_tags() json.RawMessage {
+	return v.WorkWithEditions.WorkInfo.Cached_tags
 }
 
-// GetDefault_audio_edition returns GetAuthorEditionsAuthors_by_pkAuthorsContributionsBookBooks.Default_audio_edition, and is useful for accessing the field via an interface.
-func (v *GetAuthorEditionsAuthors_by_pkAuthorsContributionsBookBooks) GetDefault_audio_edition() DefaultEditionsDefault_audio_editionEditions {
-	return v.DefaultEditions.Default_audio_edition
+// GetCached_image returns GetAuthorWorksBooks.Cached_image, and is useful for accessing the field via an interface.
+func (v *GetAuthorWorksBooks) GetCached_image() json.RawMessage {
+	return v.WorkWithEditions.WorkInfo.Cached_image
 }
 
-// GetDefault_physical_edition returns GetAuthorEditionsAuthors_by_pkAuthorsContributionsBookBooks.Default_physical_edition, and is useful for accessing the field via an interface.
-func (v *GetAuthorEditionsAuthors_by_pkAuthorsContributionsBookBooks) GetDefault_physical_edition() DefaultEditionsDefault_physical_editionEditions {
-	return v.DefaultEditions.Default_physical_edition
+// GetSlug returns GetAuthorWorksBooks.Slug, and is useful for accessing the field via an interface.
+func (v *GetAuthorWorksBooks) GetSlug() string { return v.WorkWithEditions.WorkInfo.Slug }
+
+// GetState returns GetAuthorWorksBooks.State, and is useful for accessing the field via an interface.
+func (v *GetAuthorWorksBooks) GetState() string { return v.WorkWithEditions.WorkInfo.State }
+
+// GetCanonical_id returns GetAuthorWorksBooks.Canonical_id, and is useful for accessing the field via an interface.
+func (v *GetAuthorWorksBooks) GetCanonical_id() int64 {
+	return v.WorkWithEditions.WorkInfo.Canonical_id
 }
 
-// GetDefault_cover_edition returns GetAuthorEditionsAuthors_by_pkAuthorsContributionsBookBooks.Default_cover_edition, and is useful for accessing the field via an interface.
-func (v *GetAuthorEditionsAuthors_by_pkAuthorsContributionsBookBooks) GetDefault_cover_edition() DefaultEditionsDefault_cover_editionEditions {
-	return v.DefaultEditions.Default_cover_edition
+// GetBook_series returns GetAuthorWorksBooks.Book_series, and is useful for accessing the field via an interface.
+func (v *GetAuthorWorksBooks) GetBook_series() []WorkInfoBook_series {
+	return v.WorkWithEditions.WorkInfo.Book_series
 }
 
-// GetDefault_ebook_edition returns GetAuthorEditionsAuthors_by_pkAuthorsContributionsBookBooks.Default_ebook_edition, and is useful for accessing the field via an interface.
-func (v *GetAuthorEditionsAuthors_by_pkAuthorsContributionsBookBooks) GetDefault_ebook_edition() DefaultEditionsDefault_ebook_editionEditions {
-	return v.DefaultEditions.Default_ebook_edition
+// GetRating returns GetAuthorWorksBooks.Rating, and is useful for accessing the field via an interface.
+func (v *GetAuthorWorksBooks) GetRating() float64 { return v.WorkWithEditions.WorkInfo.Rating }
+
+// GetRatings_count returns GetAuthorWorksBooks.Ratings_count, and is useful for accessing the field via an interface.
+func (v *GetAuthorWorksBooks) GetRatings_count() int64 {
+	return v.WorkWithEditions.WorkInfo.Ratings_count
 }
 
-// GetFallback returns GetAuthorEditionsAuthors_by_pkAuthorsContributionsBookBooks.Fallback, and is useful for accessing the field via an interface.
-func (v *GetAuthorEditionsAuthors_by_pkAuthorsContributionsBookBooks) GetFallback() []DefaultEditionsFallbackEditions {
-	return v.DefaultEditions.Fallback
+// GetContributions returns GetAuthorWorksBooks.Contributions, and is useful for accessing the field via an interface.
+func (v *GetAuthorWorksBooks) GetContributions() []DefaultEditionsContributions {
+	return v.WorkWithEditions.WorkInfo.DefaultEditions.Contributions
 }
 
-func (v *GetAuthorEditionsAuthors_by_pkAuthorsContributionsBookBooks) UnmarshalJSON(b []byte) error {
+// GetDefault_audio_edition returns GetAuthorWorksBooks.Default_audio_edition, and is useful for accessing the field via an interface.
+func (v *GetAuthorWorksBooks) GetDefault_audio_edition() DefaultEditionsDefault_audio_editionEditions {
+	return v.WorkWithEditions.WorkInfo.DefaultEditions.Default_audio_edition
+}
+
+// GetDefault_physical_edition returns GetAuthorWorksBooks.Default_physical_edition, and is useful for accessing the field via an interface.
+func (v *GetAuthorWorksBooks) GetDefault_physical_edition() DefaultEditionsDefault_physical_editionEditions {
+	return v.WorkWithEditions.WorkInfo.DefaultEditions.Default_physical_edition
+}
+
+// GetDefault_cover_edition returns GetAuthorWorksBooks.Default_cover_edition, and is useful for accessing the field via an interface.
+func (v *GetAuthorWorksBooks) GetDefault_cover_edition() DefaultEditionsDefault_cover_editionEditions {
+	return v.WorkWithEditions.WorkInfo.DefaultEditions.Default_cover_edition
+}
+
+// GetDefault_ebook_edition returns GetAuthorWorksBooks.Default_ebook_edition, and is useful for accessing the field via an interface.
+func (v *GetAuthorWorksBooks) GetDefault_ebook_edition() DefaultEditionsDefault_ebook_editionEditions {
+	return v.WorkWithEditions.WorkInfo.DefaultEditions.Default_ebook_edition
+}
+
+// GetFallback returns GetAuthorWorksBooks.Fallback, and is useful for accessing the field via an interface.
+func (v *GetAuthorWorksBooks) GetFallback() []DefaultEditionsFallbackEditions {
+	return v.WorkWithEditions.WorkInfo.DefaultEditions.Fallback
+}
+
+func (v *GetAuthorWorksBooks) UnmarshalJSON(b []byte) error {
 
 	if string(b) == "null" {
 		return nil
 	}
 
 	var firstPass struct {
-		*GetAuthorEditionsAuthors_by_pkAuthorsContributionsBookBooks
+		*GetAuthorWorksBooks
 		graphql.NoUnmarshalJSON
 	}
-	firstPass.GetAuthorEditionsAuthors_by_pkAuthorsContributionsBookBooks = v
+	firstPass.GetAuthorWorksBooks = v
 
 	err := json.Unmarshal(b, &firstPass)
 	if err != nil {
@@ -940,17 +823,39 @@ func (v *GetAuthorEditionsAuthors_by_pkAuthorsContributionsBookBooks) UnmarshalJ
 	}
 
 	err = json.Unmarshal(
-		b, &v.DefaultEditions)
+		b, &v.WorkWithEditions)
 	if err != nil {
 		return err
 	}
 	return nil
 }
 
-type __premarshalGetAuthorEditionsAuthors_by_pkAuthorsContributionsBookBooks struct {
+type __premarshalGetAuthorWorksBooks struct {
+	Editions []WorkWithEditionsEditions `json:"editions"`
+
 	Id int64 `json:"id"`
 
 	Title string `json:"title"`
+
+	Subtitle string `json:"subtitle"`
+
+	Description string `json:"description"`
+
+	Release_date string `json:"release_date"`
+
+	Cached_tags json.RawMessage `json:"cached_tags"`
+
+	Cached_image json.RawMessage `json:"cached_image"`
+
+	Slug string `json:"slug"`
+
+	State string `json:"state"`
+
+	Canonical_id int64 `json:"canonical_id"`
+
+	Book_series []WorkInfoBook_series `json:"book_series"`
+
+	Rating float64 `json:"rating"`
 
 	Ratings_count int64 `json:"ratings_count"`
 
@@ -967,7 +872,7 @@ type __premarshalGetAuthorEditionsAuthors_by_pkAuthorsContributionsBookBooks str
 	Fallback []DefaultEditionsFallbackEditions `json:"fallback"`
 }
 
-func (v *GetAuthorEditionsAuthors_by_pkAuthorsContributionsBookBooks) MarshalJSON() ([]byte, error) {
+func (v *GetAuthorWorksBooks) MarshalJSON() ([]byte, error) {
 	premarshaled, err := v.__premarshalJSON()
 	if err != nil {
 		return nil, err
@@ -975,40 +880,40 @@ func (v *GetAuthorEditionsAuthors_by_pkAuthorsContributionsBookBooks) MarshalJSO
 	return json.Marshal(premarshaled)
 }
 
-func (v *GetAuthorEditionsAuthors_by_pkAuthorsContributionsBookBooks) __premarshalJSON() (*__premarshalGetAuthorEditionsAuthors_by_pkAuthorsContributionsBookBooks, error) {
-	var retval __premarshalGetAuthorEditionsAuthors_by_pkAuthorsContributionsBookBooks
+func (v *GetAuthorWorksBooks) __premarshalJSON() (*__premarshalGetAuthorWorksBooks, error) {
+	var retval __premarshalGetAuthorWorksBooks
 
-	retval.Id = v.Id
-	retval.Title = v.Title
-	retval.Ratings_count = v.Ratings_count
-	retval.Contributions = v.DefaultEditions.Contributions
-	retval.Default_audio_edition = v.DefaultEditions.Default_audio_edition
-	retval.Default_physical_edition = v.DefaultEditions.Default_physical_edition
-	retval.Default_cover_edition = v.DefaultEditions.Default_cover_edition
-	retval.Default_ebook_edition = v.DefaultEditions.Default_ebook_edition
-	retval.Fallback = v.DefaultEditions.Fallback
+	retval.Editions = v.WorkWithEditions.Editions
+	retval.Id = v.WorkWithEditions.WorkInfo.Id
+	retval.Title = v.WorkWithEditions.WorkInfo.Title
+	retval.Subtitle = v.WorkWithEditions.WorkInfo.Subtitle
+	retval.Description = v.WorkWithEditions.WorkInfo.Description
+	retval.Release_date = v.WorkWithEditions.WorkInfo.Release_date
+	retval.Cached_tags = v.WorkWithEditions.WorkInfo.Cached_tags
+	retval.Cached_image = v.WorkWithEditions.WorkInfo.Cached_image
+	retval.Slug = v.WorkWithEditions.WorkInfo.Slug
+	retval.State = v.WorkWithEditions.WorkInfo.State
+	retval.Canonical_id = v.WorkWithEditions.WorkInfo.Canonical_id
+	retval.Book_series = v.WorkWithEditions.WorkInfo.Book_series
+	retval.Rating = v.WorkWithEditions.WorkInfo.Rating
+	retval.Ratings_count = v.WorkWithEditions.WorkInfo.Ratings_count
+	retval.Contributions = v.WorkWithEditions.WorkInfo.DefaultEditions.Contributions
+	retval.Default_audio_edition = v.WorkWithEditions.WorkInfo.DefaultEditions.Default_audio_edition
+	retval.Default_physical_edition = v.WorkWithEditions.WorkInfo.DefaultEditions.Default_physical_edition
+	retval.Default_cover_edition = v.WorkWithEditions.WorkInfo.DefaultEditions.Default_cover_edition
+	retval.Default_ebook_edition = v.WorkWithEditions.WorkInfo.DefaultEditions.Default_ebook_edition
+	retval.Fallback = v.WorkWithEditions.WorkInfo.DefaultEditions.Fallback
 	return &retval, nil
 }
 
-// GetAuthorEditionsResponse is returned by GetAuthorEditions on success.
-type GetAuthorEditionsResponse struct {
-	// fetch data from the table: "authors" using primary key columns
-	Authors_by_pk GetAuthorEditionsAuthors_by_pkAuthors `json:"authors_by_pk"`
+// GetAuthorWorksResponse is returned by GetAuthorWorks on success.
+type GetAuthorWorksResponse struct {
+	// An array relationship
+	Books []GetAuthorWorksBooks `json:"books"`
 }
 
-// GetAuthors_by_pk returns GetAuthorEditionsResponse.Authors_by_pk, and is useful for accessing the field via an interface.
-func (v *GetAuthorEditionsResponse) GetAuthors_by_pk() GetAuthorEditionsAuthors_by_pkAuthors {
-	return v.Authors_by_pk
-}
-
-// GetAuthorResponse is returned by GetAuthor on success.
-type GetAuthorResponse struct {
-	// fetch data from the table: "authors" using primary key columns
-	Authors_by_pk GetAuthorAuthors_by_pkAuthors `json:"authors_by_pk"`
-}
-
-// GetAuthors_by_pk returns GetAuthorResponse.Authors_by_pk, and is useful for accessing the field via an interface.
-func (v *GetAuthorResponse) GetAuthors_by_pk() GetAuthorAuthors_by_pkAuthors { return v.Authors_by_pk }
+// GetBooks returns GetAuthorWorksResponse.Books, and is useful for accessing the field via an interface.
+func (v *GetAuthorWorksResponse) GetBooks() []GetAuthorWorksBooks { return v.Books }
 
 // GetEditionEditions_by_pkEditions includes the requested fields of the GraphQL type editions.
 // The GraphQL type's documentation follows.
@@ -1389,6 +1294,66 @@ func (v *GetEditionResponse) GetEditions_by_pk() GetEditionEditions_by_pkEdition
 	return v.Editions_by_pk
 }
 
+// GetManySeriesResponse is returned by GetManySeries on success.
+type GetManySeriesResponse struct {
+	// fetch data from the table: "series"
+	Series []GetManySeriesSeries `json:"series"`
+}
+
+// GetSeries returns GetManySeriesResponse.Series, and is useful for accessing the field via an interface.
+func (v *GetManySeriesResponse) GetSeries() []GetManySeriesSeries { return v.Series }
+
+// GetManySeriesSeries includes the requested fields of the GraphQL type series.
+// The GraphQL type's documentation follows.
+//
+// columns and relationships of "series"
+type GetManySeriesSeries struct {
+	Id          int64  `json:"id"`
+	Name        string `json:"name"`
+	Description string `json:"description"`
+	Books_count int64  `json:"books_count"`
+	// An array relationship
+	Book_series []GetManySeriesSeriesBook_series `json:"book_series"`
+}
+
+// GetId returns GetManySeriesSeries.Id, and is useful for accessing the field via an interface.
+func (v *GetManySeriesSeries) GetId() int64 { return v.Id }
+
+// GetName returns GetManySeriesSeries.Name, and is useful for accessing the field via an interface.
+func (v *GetManySeriesSeries) GetName() string { return v.Name }
+
+// GetDescription returns GetManySeriesSeries.Description, and is useful for accessing the field via an interface.
+func (v *GetManySeriesSeries) GetDescription() string { return v.Description }
+
+// GetBooks_count returns GetManySeriesSeries.Books_count, and is useful for accessing the field via an interface.
+func (v *GetManySeriesSeries) GetBooks_count() int64 { return v.Books_count }
+
+// GetBook_series returns GetManySeriesSeries.Book_series, and is useful for accessing the field via an interface.
+func (v *GetManySeriesSeries) GetBook_series() []GetManySeriesSeriesBook_series { return v.Book_series }
+
+// GetManySeriesSeriesBook_series includes the requested fields of the GraphQL type book_series.
+// The GraphQL type's documentation follows.
+//
+// columns and relationships of "book_series"
+type GetManySeriesSeriesBook_series struct {
+	Book_id  int64   `json:"book_id"`
+	Details  string  `json:"details"`
+	Position float32 `json:"position"`
+	Featured bool    `json:"featured"`
+}
+
+// GetBook_id returns GetManySeriesSeriesBook_series.Book_id, and is useful for accessing the field via an interface.
+func (v *GetManySeriesSeriesBook_series) GetBook_id() int64 { return v.Book_id }
+
+// GetDetails returns GetManySeriesSeriesBook_series.Details, and is useful for accessing the field via an interface.
+func (v *GetManySeriesSeriesBook_series) GetDetails() string { return v.Details }
+
+// GetPosition returns GetManySeriesSeriesBook_series.Position, and is useful for accessing the field via an interface.
+func (v *GetManySeriesSeriesBook_series) GetPosition() float32 { return v.Position }
+
+// GetFeatured returns GetManySeriesSeriesBook_series.Featured, and is useful for accessing the field via an interface.
+func (v *GetManySeriesSeriesBook_series) GetFeatured() bool { return v.Featured }
+
 // GetRecommendedBooks_trendingTrendingBookType includes the requested fields of the GraphQL type TrendingBookType.
 type GetRecommendedBooks_trendingTrendingBookType struct {
 	WorkIDs []int64 `json:"workIDs"`
@@ -1475,83 +1440,95 @@ func (v *GetSeriesSeries_by_pkSeriesBook_series) GetFeatured() bool { return v.F
 //
 // columns and relationships of "books"
 type GetWorkBooks_by_pkBooks struct {
-	WorkInfo `json:"-"`
-	// An array relationship
-	Editions []GetWorkBooks_by_pkBooksEditions `json:"editions"`
+	WorkWithEditions `json:"-"`
 }
 
 // GetEditions returns GetWorkBooks_by_pkBooks.Editions, and is useful for accessing the field via an interface.
-func (v *GetWorkBooks_by_pkBooks) GetEditions() []GetWorkBooks_by_pkBooksEditions { return v.Editions }
+func (v *GetWorkBooks_by_pkBooks) GetEditions() []WorkWithEditionsEditions {
+	return v.WorkWithEditions.Editions
+}
 
 // GetId returns GetWorkBooks_by_pkBooks.Id, and is useful for accessing the field via an interface.
-func (v *GetWorkBooks_by_pkBooks) GetId() int64 { return v.WorkInfo.Id }
+func (v *GetWorkBooks_by_pkBooks) GetId() int64 { return v.WorkWithEditions.WorkInfo.Id }
 
 // GetTitle returns GetWorkBooks_by_pkBooks.Title, and is useful for accessing the field via an interface.
-func (v *GetWorkBooks_by_pkBooks) GetTitle() string { return v.WorkInfo.Title }
+func (v *GetWorkBooks_by_pkBooks) GetTitle() string { return v.WorkWithEditions.WorkInfo.Title }
 
 // GetSubtitle returns GetWorkBooks_by_pkBooks.Subtitle, and is useful for accessing the field via an interface.
-func (v *GetWorkBooks_by_pkBooks) GetSubtitle() string { return v.WorkInfo.Subtitle }
+func (v *GetWorkBooks_by_pkBooks) GetSubtitle() string { return v.WorkWithEditions.WorkInfo.Subtitle }
 
 // GetDescription returns GetWorkBooks_by_pkBooks.Description, and is useful for accessing the field via an interface.
-func (v *GetWorkBooks_by_pkBooks) GetDescription() string { return v.WorkInfo.Description }
+func (v *GetWorkBooks_by_pkBooks) GetDescription() string {
+	return v.WorkWithEditions.WorkInfo.Description
+}
 
 // GetRelease_date returns GetWorkBooks_by_pkBooks.Release_date, and is useful for accessing the field via an interface.
-func (v *GetWorkBooks_by_pkBooks) GetRelease_date() string { return v.WorkInfo.Release_date }
+func (v *GetWorkBooks_by_pkBooks) GetRelease_date() string {
+	return v.WorkWithEditions.WorkInfo.Release_date
+}
 
 // GetCached_tags returns GetWorkBooks_by_pkBooks.Cached_tags, and is useful for accessing the field via an interface.
-func (v *GetWorkBooks_by_pkBooks) GetCached_tags() json.RawMessage { return v.WorkInfo.Cached_tags }
+func (v *GetWorkBooks_by_pkBooks) GetCached_tags() json.RawMessage {
+	return v.WorkWithEditions.WorkInfo.Cached_tags
+}
 
 // GetCached_image returns GetWorkBooks_by_pkBooks.Cached_image, and is useful for accessing the field via an interface.
-func (v *GetWorkBooks_by_pkBooks) GetCached_image() json.RawMessage { return v.WorkInfo.Cached_image }
+func (v *GetWorkBooks_by_pkBooks) GetCached_image() json.RawMessage {
+	return v.WorkWithEditions.WorkInfo.Cached_image
+}
 
 // GetSlug returns GetWorkBooks_by_pkBooks.Slug, and is useful for accessing the field via an interface.
-func (v *GetWorkBooks_by_pkBooks) GetSlug() string { return v.WorkInfo.Slug }
+func (v *GetWorkBooks_by_pkBooks) GetSlug() string { return v.WorkWithEditions.WorkInfo.Slug }
 
 // GetState returns GetWorkBooks_by_pkBooks.State, and is useful for accessing the field via an interface.
-func (v *GetWorkBooks_by_pkBooks) GetState() string { return v.WorkInfo.State }
+func (v *GetWorkBooks_by_pkBooks) GetState() string { return v.WorkWithEditions.WorkInfo.State }
 
 // GetCanonical_id returns GetWorkBooks_by_pkBooks.Canonical_id, and is useful for accessing the field via an interface.
-func (v *GetWorkBooks_by_pkBooks) GetCanonical_id() int64 { return v.WorkInfo.Canonical_id }
+func (v *GetWorkBooks_by_pkBooks) GetCanonical_id() int64 {
+	return v.WorkWithEditions.WorkInfo.Canonical_id
+}
 
 // GetBook_series returns GetWorkBooks_by_pkBooks.Book_series, and is useful for accessing the field via an interface.
 func (v *GetWorkBooks_by_pkBooks) GetBook_series() []WorkInfoBook_series {
-	return v.WorkInfo.Book_series
+	return v.WorkWithEditions.WorkInfo.Book_series
 }
 
 // GetRating returns GetWorkBooks_by_pkBooks.Rating, and is useful for accessing the field via an interface.
-func (v *GetWorkBooks_by_pkBooks) GetRating() float64 { return v.WorkInfo.Rating }
+func (v *GetWorkBooks_by_pkBooks) GetRating() float64 { return v.WorkWithEditions.WorkInfo.Rating }
 
 // GetRatings_count returns GetWorkBooks_by_pkBooks.Ratings_count, and is useful for accessing the field via an interface.
-func (v *GetWorkBooks_by_pkBooks) GetRatings_count() int64 { return v.WorkInfo.Ratings_count }
+func (v *GetWorkBooks_by_pkBooks) GetRatings_count() int64 {
+	return v.WorkWithEditions.WorkInfo.Ratings_count
+}
 
 // GetContributions returns GetWorkBooks_by_pkBooks.Contributions, and is useful for accessing the field via an interface.
 func (v *GetWorkBooks_by_pkBooks) GetContributions() []DefaultEditionsContributions {
-	return v.WorkInfo.DefaultEditions.Contributions
+	return v.WorkWithEditions.WorkInfo.DefaultEditions.Contributions
 }
 
 // GetDefault_audio_edition returns GetWorkBooks_by_pkBooks.Default_audio_edition, and is useful for accessing the field via an interface.
 func (v *GetWorkBooks_by_pkBooks) GetDefault_audio_edition() DefaultEditionsDefault_audio_editionEditions {
-	return v.WorkInfo.DefaultEditions.Default_audio_edition
+	return v.WorkWithEditions.WorkInfo.DefaultEditions.Default_audio_edition
 }
 
 // GetDefault_physical_edition returns GetWorkBooks_by_pkBooks.Default_physical_edition, and is useful for accessing the field via an interface.
 func (v *GetWorkBooks_by_pkBooks) GetDefault_physical_edition() DefaultEditionsDefault_physical_editionEditions {
-	return v.WorkInfo.DefaultEditions.Default_physical_edition
+	return v.WorkWithEditions.WorkInfo.DefaultEditions.Default_physical_edition
 }
 
 // GetDefault_cover_edition returns GetWorkBooks_by_pkBooks.Default_cover_edition, and is useful for accessing the field via an interface.
 func (v *GetWorkBooks_by_pkBooks) GetDefault_cover_edition() DefaultEditionsDefault_cover_editionEditions {
-	return v.WorkInfo.DefaultEditions.Default_cover_edition
+	return v.WorkWithEditions.WorkInfo.DefaultEditions.Default_cover_edition
 }
 
 // GetDefault_ebook_edition returns GetWorkBooks_by_pkBooks.Default_ebook_edition, and is useful for accessing the field via an interface.
 func (v *GetWorkBooks_by_pkBooks) GetDefault_ebook_edition() DefaultEditionsDefault_ebook_editionEditions {
-	return v.WorkInfo.DefaultEditions.Default_ebook_edition
+	return v.WorkWithEditions.WorkInfo.DefaultEditions.Default_ebook_edition
 }
 
 // GetFallback returns GetWorkBooks_by_pkBooks.Fallback, and is useful for accessing the field via an interface.
 func (v *GetWorkBooks_by_pkBooks) GetFallback() []DefaultEditionsFallbackEditions {
-	return v.WorkInfo.DefaultEditions.Fallback
+	return v.WorkWithEditions.WorkInfo.DefaultEditions.Fallback
 }
 
 func (v *GetWorkBooks_by_pkBooks) UnmarshalJSON(b []byte) error {
@@ -1572,7 +1549,7 @@ func (v *GetWorkBooks_by_pkBooks) UnmarshalJSON(b []byte) error {
 	}
 
 	err = json.Unmarshal(
-		b, &v.WorkInfo)
+		b, &v.WorkWithEditions)
 	if err != nil {
 		return err
 	}
@@ -1580,7 +1557,7 @@ func (v *GetWorkBooks_by_pkBooks) UnmarshalJSON(b []byte) error {
 }
 
 type __premarshalGetWorkBooks_by_pkBooks struct {
-	Editions []GetWorkBooks_by_pkBooksEditions `json:"editions"`
+	Editions []WorkWithEditionsEditions `json:"editions"`
 
 	Id int64 `json:"id"`
 
@@ -1632,193 +1609,26 @@ func (v *GetWorkBooks_by_pkBooks) MarshalJSON() ([]byte, error) {
 func (v *GetWorkBooks_by_pkBooks) __premarshalJSON() (*__premarshalGetWorkBooks_by_pkBooks, error) {
 	var retval __premarshalGetWorkBooks_by_pkBooks
 
-	retval.Editions = v.Editions
-	retval.Id = v.WorkInfo.Id
-	retval.Title = v.WorkInfo.Title
-	retval.Subtitle = v.WorkInfo.Subtitle
-	retval.Description = v.WorkInfo.Description
-	retval.Release_date = v.WorkInfo.Release_date
-	retval.Cached_tags = v.WorkInfo.Cached_tags
-	retval.Cached_image = v.WorkInfo.Cached_image
-	retval.Slug = v.WorkInfo.Slug
-	retval.State = v.WorkInfo.State
-	retval.Canonical_id = v.WorkInfo.Canonical_id
-	retval.Book_series = v.WorkInfo.Book_series
-	retval.Rating = v.WorkInfo.Rating
-	retval.Ratings_count = v.WorkInfo.Ratings_count
-	retval.Contributions = v.WorkInfo.DefaultEditions.Contributions
-	retval.Default_audio_edition = v.WorkInfo.DefaultEditions.Default_audio_edition
-	retval.Default_physical_edition = v.WorkInfo.DefaultEditions.Default_physical_edition
-	retval.Default_cover_edition = v.WorkInfo.DefaultEditions.Default_cover_edition
-	retval.Default_ebook_edition = v.WorkInfo.DefaultEditions.Default_ebook_edition
-	retval.Fallback = v.WorkInfo.DefaultEditions.Fallback
-	return &retval, nil
-}
-
-// GetWorkBooks_by_pkBooksEditions includes the requested fields of the GraphQL type editions.
-// The GraphQL type's documentation follows.
-//
-// columns and relationships of "editions"
-type GetWorkBooks_by_pkBooksEditions struct {
-	EditionInfo `json:"-"`
-}
-
-// GetId returns GetWorkBooks_by_pkBooksEditions.Id, and is useful for accessing the field via an interface.
-func (v *GetWorkBooks_by_pkBooksEditions) GetId() int64 { return v.EditionInfo.Id }
-
-// GetTitle returns GetWorkBooks_by_pkBooksEditions.Title, and is useful for accessing the field via an interface.
-func (v *GetWorkBooks_by_pkBooksEditions) GetTitle() string { return v.EditionInfo.Title }
-
-// GetSubtitle returns GetWorkBooks_by_pkBooksEditions.Subtitle, and is useful for accessing the field via an interface.
-func (v *GetWorkBooks_by_pkBooksEditions) GetSubtitle() string { return v.EditionInfo.Subtitle }
-
-// GetAsin returns GetWorkBooks_by_pkBooksEditions.Asin, and is useful for accessing the field via an interface.
-func (v *GetWorkBooks_by_pkBooksEditions) GetAsin() string { return v.EditionInfo.Asin }
-
-// GetIsbn_13 returns GetWorkBooks_by_pkBooksEditions.Isbn_13, and is useful for accessing the field via an interface.
-func (v *GetWorkBooks_by_pkBooksEditions) GetIsbn_13() string { return v.EditionInfo.Isbn_13 }
-
-// GetEdition_format returns GetWorkBooks_by_pkBooksEditions.Edition_format, and is useful for accessing the field via an interface.
-func (v *GetWorkBooks_by_pkBooksEditions) GetEdition_format() string {
-	return v.EditionInfo.Edition_format
-}
-
-// GetPages returns GetWorkBooks_by_pkBooksEditions.Pages, and is useful for accessing the field via an interface.
-func (v *GetWorkBooks_by_pkBooksEditions) GetPages() int64 { return v.EditionInfo.Pages }
-
-// GetAudio_seconds returns GetWorkBooks_by_pkBooksEditions.Audio_seconds, and is useful for accessing the field via an interface.
-func (v *GetWorkBooks_by_pkBooksEditions) GetAudio_seconds() int64 {
-	return v.EditionInfo.Audio_seconds
-}
-
-// GetLanguage returns GetWorkBooks_by_pkBooksEditions.Language, and is useful for accessing the field via an interface.
-func (v *GetWorkBooks_by_pkBooksEditions) GetLanguage() EditionInfoLanguageLanguages {
-	return v.EditionInfo.Language
-}
-
-// GetPublisher returns GetWorkBooks_by_pkBooksEditions.Publisher, and is useful for accessing the field via an interface.
-func (v *GetWorkBooks_by_pkBooksEditions) GetPublisher() EditionInfoPublisherPublishers {
-	return v.EditionInfo.Publisher
-}
-
-// GetRelease_date returns GetWorkBooks_by_pkBooksEditions.Release_date, and is useful for accessing the field via an interface.
-func (v *GetWorkBooks_by_pkBooksEditions) GetRelease_date() string { return v.EditionInfo.Release_date }
-
-// GetPhysical_format returns GetWorkBooks_by_pkBooksEditions.Physical_format, and is useful for accessing the field via an interface.
-func (v *GetWorkBooks_by_pkBooksEditions) GetPhysical_format() string {
-	return v.EditionInfo.Physical_format
-}
-
-// GetPhysical_information returns GetWorkBooks_by_pkBooksEditions.Physical_information, and is useful for accessing the field via an interface.
-func (v *GetWorkBooks_by_pkBooksEditions) GetPhysical_information() string {
-	return v.EditionInfo.Physical_information
-}
-
-// GetEdition_information returns GetWorkBooks_by_pkBooksEditions.Edition_information, and is useful for accessing the field via an interface.
-func (v *GetWorkBooks_by_pkBooksEditions) GetEdition_information() string {
-	return v.EditionInfo.Edition_information
-}
-
-// GetUsers_read_count returns GetWorkBooks_by_pkBooksEditions.Users_read_count, and is useful for accessing the field via an interface.
-func (v *GetWorkBooks_by_pkBooksEditions) GetUsers_read_count() int64 {
-	return v.EditionInfo.Users_read_count
-}
-
-// GetBook_id returns GetWorkBooks_by_pkBooksEditions.Book_id, and is useful for accessing the field via an interface.
-func (v *GetWorkBooks_by_pkBooksEditions) GetBook_id() int64 { return v.EditionInfo.Book_id }
-
-// GetScore returns GetWorkBooks_by_pkBooksEditions.Score, and is useful for accessing the field via an interface.
-func (v *GetWorkBooks_by_pkBooksEditions) GetScore() int64 { return v.EditionInfo.Score }
-
-func (v *GetWorkBooks_by_pkBooksEditions) UnmarshalJSON(b []byte) error {
-
-	if string(b) == "null" {
-		return nil
-	}
-
-	var firstPass struct {
-		*GetWorkBooks_by_pkBooksEditions
-		graphql.NoUnmarshalJSON
-	}
-	firstPass.GetWorkBooks_by_pkBooksEditions = v
-
-	err := json.Unmarshal(b, &firstPass)
-	if err != nil {
-		return err
-	}
-
-	err = json.Unmarshal(
-		b, &v.EditionInfo)
-	if err != nil {
-		return err
-	}
-	return nil
-}
-
-type __premarshalGetWorkBooks_by_pkBooksEditions struct {
-	Id int64 `json:"id"`
-
-	Title string `json:"title"`
-
-	Subtitle string `json:"subtitle"`
-
-	Asin string `json:"asin"`
-
-	Isbn_13 string `json:"isbn_13"`
-
-	Edition_format string `json:"edition_format"`
-
-	Pages int64 `json:"pages"`
-
-	Audio_seconds int64 `json:"audio_seconds"`
-
-	Language EditionInfoLanguageLanguages `json:"language"`
-
-	Publisher EditionInfoPublisherPublishers `json:"publisher"`
-
-	Release_date string `json:"release_date"`
-
-	Physical_format string `json:"physical_format"`
-
-	Physical_information string `json:"physical_information"`
-
-	Edition_information string `json:"edition_information"`
-
-	Users_read_count int64 `json:"users_read_count"`
-
-	Book_id int64 `json:"book_id"`
-
-	Score int64 `json:"score"`
-}
-
-func (v *GetWorkBooks_by_pkBooksEditions) MarshalJSON() ([]byte, error) {
-	premarshaled, err := v.__premarshalJSON()
-	if err != nil {
-		return nil, err
-	}
-	return json.Marshal(premarshaled)
-}
-
-func (v *GetWorkBooks_by_pkBooksEditions) __premarshalJSON() (*__premarshalGetWorkBooks_by_pkBooksEditions, error) {
-	var retval __premarshalGetWorkBooks_by_pkBooksEditions
-
-	retval.Id = v.EditionInfo.Id
-	retval.Title = v.EditionInfo.Title
-	retval.Subtitle = v.EditionInfo.Subtitle
-	retval.Asin = v.EditionInfo.Asin
-	retval.Isbn_13 = v.EditionInfo.Isbn_13
-	retval.Edition_format = v.EditionInfo.Edition_format
-	retval.Pages = v.EditionInfo.Pages
-	retval.Audio_seconds = v.EditionInfo.Audio_seconds
-	retval.Language = v.EditionInfo.Language
-	retval.Publisher = v.EditionInfo.Publisher
-	retval.Release_date = v.EditionInfo.Release_date
-	retval.Physical_format = v.EditionInfo.Physical_format
-	retval.Physical_information = v.EditionInfo.Physical_information
-	retval.Edition_information = v.EditionInfo.Edition_information
-	retval.Users_read_count = v.EditionInfo.Users_read_count
-	retval.Book_id = v.EditionInfo.Book_id
-	retval.Score = v.EditionInfo.Score
+	retval.Editions = v.WorkWithEditions.Editions
+	retval.Id = v.WorkWithEditions.WorkInfo.Id
+	retval.Title = v.WorkWithEditions.WorkInfo.Title
+	retval.Subtitle = v.WorkWithEditions.WorkInfo.Subtitle
+	retval.Description = v.WorkWithEditions.WorkInfo.Description
+	retval.Release_date = v.WorkWithEditions.WorkInfo.Release_date
+	retval.Cached_tags = v.WorkWithEditions.WorkInfo.Cached_tags
+	retval.Cached_image = v.WorkWithEditions.WorkInfo.Cached_image
+	retval.Slug = v.WorkWithEditions.WorkInfo.Slug
+	retval.State = v.WorkWithEditions.WorkInfo.State
+	retval.Canonical_id = v.WorkWithEditions.WorkInfo.Canonical_id
+	retval.Book_series = v.WorkWithEditions.WorkInfo.Book_series
+	retval.Rating = v.WorkWithEditions.WorkInfo.Rating
+	retval.Ratings_count = v.WorkWithEditions.WorkInfo.Ratings_count
+	retval.Contributions = v.WorkWithEditions.WorkInfo.DefaultEditions.Contributions
+	retval.Default_audio_edition = v.WorkWithEditions.WorkInfo.DefaultEditions.Default_audio_edition
+	retval.Default_physical_edition = v.WorkWithEditions.WorkInfo.DefaultEditions.Default_physical_edition
+	retval.Default_cover_edition = v.WorkWithEditions.WorkInfo.DefaultEditions.Default_cover_edition
+	retval.Default_ebook_edition = v.WorkWithEditions.WorkInfo.DefaultEditions.Default_ebook_edition
+	retval.Fallback = v.WorkWithEditions.WorkInfo.DefaultEditions.Fallback
 	return &retval, nil
 }
 
@@ -1854,6 +1664,202 @@ type GetWorkResponse struct {
 
 // GetBooks_by_pk returns GetWorkResponse.Books_by_pk, and is useful for accessing the field via an interface.
 func (v *GetWorkResponse) GetBooks_by_pk() GetWorkBooks_by_pkBooks { return v.Books_by_pk }
+
+// GetWorksBooks includes the requested fields of the GraphQL type books.
+// The GraphQL type's documentation follows.
+//
+// columns and relationships of "books"
+type GetWorksBooks struct {
+	WorkWithEditions `json:"-"`
+}
+
+// GetEditions returns GetWorksBooks.Editions, and is useful for accessing the field via an interface.
+func (v *GetWorksBooks) GetEditions() []WorkWithEditionsEditions { return v.WorkWithEditions.Editions }
+
+// GetId returns GetWorksBooks.Id, and is useful for accessing the field via an interface.
+func (v *GetWorksBooks) GetId() int64 { return v.WorkWithEditions.WorkInfo.Id }
+
+// GetTitle returns GetWorksBooks.Title, and is useful for accessing the field via an interface.
+func (v *GetWorksBooks) GetTitle() string { return v.WorkWithEditions.WorkInfo.Title }
+
+// GetSubtitle returns GetWorksBooks.Subtitle, and is useful for accessing the field via an interface.
+func (v *GetWorksBooks) GetSubtitle() string { return v.WorkWithEditions.WorkInfo.Subtitle }
+
+// GetDescription returns GetWorksBooks.Description, and is useful for accessing the field via an interface.
+func (v *GetWorksBooks) GetDescription() string { return v.WorkWithEditions.WorkInfo.Description }
+
+// GetRelease_date returns GetWorksBooks.Release_date, and is useful for accessing the field via an interface.
+func (v *GetWorksBooks) GetRelease_date() string { return v.WorkWithEditions.WorkInfo.Release_date }
+
+// GetCached_tags returns GetWorksBooks.Cached_tags, and is useful for accessing the field via an interface.
+func (v *GetWorksBooks) GetCached_tags() json.RawMessage {
+	return v.WorkWithEditions.WorkInfo.Cached_tags
+}
+
+// GetCached_image returns GetWorksBooks.Cached_image, and is useful for accessing the field via an interface.
+func (v *GetWorksBooks) GetCached_image() json.RawMessage {
+	return v.WorkWithEditions.WorkInfo.Cached_image
+}
+
+// GetSlug returns GetWorksBooks.Slug, and is useful for accessing the field via an interface.
+func (v *GetWorksBooks) GetSlug() string { return v.WorkWithEditions.WorkInfo.Slug }
+
+// GetState returns GetWorksBooks.State, and is useful for accessing the field via an interface.
+func (v *GetWorksBooks) GetState() string { return v.WorkWithEditions.WorkInfo.State }
+
+// GetCanonical_id returns GetWorksBooks.Canonical_id, and is useful for accessing the field via an interface.
+func (v *GetWorksBooks) GetCanonical_id() int64 { return v.WorkWithEditions.WorkInfo.Canonical_id }
+
+// GetBook_series returns GetWorksBooks.Book_series, and is useful for accessing the field via an interface.
+func (v *GetWorksBooks) GetBook_series() []WorkInfoBook_series {
+	return v.WorkWithEditions.WorkInfo.Book_series
+}
+
+// GetRating returns GetWorksBooks.Rating, and is useful for accessing the field via an interface.
+func (v *GetWorksBooks) GetRating() float64 { return v.WorkWithEditions.WorkInfo.Rating }
+
+// GetRatings_count returns GetWorksBooks.Ratings_count, and is useful for accessing the field via an interface.
+func (v *GetWorksBooks) GetRatings_count() int64 { return v.WorkWithEditions.WorkInfo.Ratings_count }
+
+// GetContributions returns GetWorksBooks.Contributions, and is useful for accessing the field via an interface.
+func (v *GetWorksBooks) GetContributions() []DefaultEditionsContributions {
+	return v.WorkWithEditions.WorkInfo.DefaultEditions.Contributions
+}
+
+// GetDefault_audio_edition returns GetWorksBooks.Default_audio_edition, and is useful for accessing the field via an interface.
+func (v *GetWorksBooks) GetDefault_audio_edition() DefaultEditionsDefault_audio_editionEditions {
+	return v.WorkWithEditions.WorkInfo.DefaultEditions.Default_audio_edition
+}
+
+// GetDefault_physical_edition returns GetWorksBooks.Default_physical_edition, and is useful for accessing the field via an interface.
+func (v *GetWorksBooks) GetDefault_physical_edition() DefaultEditionsDefault_physical_editionEditions {
+	return v.WorkWithEditions.WorkInfo.DefaultEditions.Default_physical_edition
+}
+
+// GetDefault_cover_edition returns GetWorksBooks.Default_cover_edition, and is useful for accessing the field via an interface.
+func (v *GetWorksBooks) GetDefault_cover_edition() DefaultEditionsDefault_cover_editionEditions {
+	return v.WorkWithEditions.WorkInfo.DefaultEditions.Default_cover_edition
+}
+
+// GetDefault_ebook_edition returns GetWorksBooks.Default_ebook_edition, and is useful for accessing the field via an interface.
+func (v *GetWorksBooks) GetDefault_ebook_edition() DefaultEditionsDefault_ebook_editionEditions {
+	return v.WorkWithEditions.WorkInfo.DefaultEditions.Default_ebook_edition
+}
+
+// GetFallback returns GetWorksBooks.Fallback, and is useful for accessing the field via an interface.
+func (v *GetWorksBooks) GetFallback() []DefaultEditionsFallbackEditions {
+	return v.WorkWithEditions.WorkInfo.DefaultEditions.Fallback
+}
+
+func (v *GetWorksBooks) UnmarshalJSON(b []byte) error {
+
+	if string(b) == "null" {
+		return nil
+	}
+
+	var firstPass struct {
+		*GetWorksBooks
+		graphql.NoUnmarshalJSON
+	}
+	firstPass.GetWorksBooks = v
+
+	err := json.Unmarshal(b, &firstPass)
+	if err != nil {
+		return err
+	}
+
+	err = json.Unmarshal(
+		b, &v.WorkWithEditions)
+	if err != nil {
+		return err
+	}
+	return nil
+}
+
+type __premarshalGetWorksBooks struct {
+	Editions []WorkWithEditionsEditions `json:"editions"`
+
+	Id int64 `json:"id"`
+
+	Title string `json:"title"`
+
+	Subtitle string `json:"subtitle"`
+
+	Description string `json:"description"`
+
+	Release_date string `json:"release_date"`
+
+	Cached_tags json.RawMessage `json:"cached_tags"`
+
+	Cached_image json.RawMessage `json:"cached_image"`
+
+	Slug string `json:"slug"`
+
+	State string `json:"state"`
+
+	Canonical_id int64 `json:"canonical_id"`
+
+	Book_series []WorkInfoBook_series `json:"book_series"`
+
+	Rating float64 `json:"rating"`
+
+	Ratings_count int64 `json:"ratings_count"`
+
+	Contributions []DefaultEditionsContributions `json:"contributions"`
+
+	Default_audio_edition DefaultEditionsDefault_audio_editionEditions `json:"default_audio_edition"`
+
+	Default_physical_edition DefaultEditionsDefault_physical_editionEditions `json:"default_physical_edition"`
+
+	Default_cover_edition DefaultEditionsDefault_cover_editionEditions `json:"default_cover_edition"`
+
+	Default_ebook_edition DefaultEditionsDefault_ebook_editionEditions `json:"default_ebook_edition"`
+
+	Fallback []DefaultEditionsFallbackEditions `json:"fallback"`
+}
+
+func (v *GetWorksBooks) MarshalJSON() ([]byte, error) {
+	premarshaled, err := v.__premarshalJSON()
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(premarshaled)
+}
+
+func (v *GetWorksBooks) __premarshalJSON() (*__premarshalGetWorksBooks, error) {
+	var retval __premarshalGetWorksBooks
+
+	retval.Editions = v.WorkWithEditions.Editions
+	retval.Id = v.WorkWithEditions.WorkInfo.Id
+	retval.Title = v.WorkWithEditions.WorkInfo.Title
+	retval.Subtitle = v.WorkWithEditions.WorkInfo.Subtitle
+	retval.Description = v.WorkWithEditions.WorkInfo.Description
+	retval.Release_date = v.WorkWithEditions.WorkInfo.Release_date
+	retval.Cached_tags = v.WorkWithEditions.WorkInfo.Cached_tags
+	retval.Cached_image = v.WorkWithEditions.WorkInfo.Cached_image
+	retval.Slug = v.WorkWithEditions.WorkInfo.Slug
+	retval.State = v.WorkWithEditions.WorkInfo.State
+	retval.Canonical_id = v.WorkWithEditions.WorkInfo.Canonical_id
+	retval.Book_series = v.WorkWithEditions.WorkInfo.Book_series
+	retval.Rating = v.WorkWithEditions.WorkInfo.Rating
+	retval.Ratings_count = v.WorkWithEditions.WorkInfo.Ratings_count
+	retval.Contributions = v.WorkWithEditions.WorkInfo.DefaultEditions.Contributions
+	retval.Default_audio_edition = v.WorkWithEditions.WorkInfo.DefaultEditions.Default_audio_edition
+	retval.Default_physical_edition = v.WorkWithEditions.WorkInfo.DefaultEditions.Default_physical_edition
+	retval.Default_cover_edition = v.WorkWithEditions.WorkInfo.DefaultEditions.Default_cover_edition
+	retval.Default_ebook_edition = v.WorkWithEditions.WorkInfo.DefaultEditions.Default_ebook_edition
+	retval.Fallback = v.WorkWithEditions.WorkInfo.DefaultEditions.Fallback
+	return &retval, nil
+}
+
+// GetWorksResponse is returned by GetWorks on success.
+type GetWorksResponse struct {
+	// An array relationship
+	Books []GetWorksBooks `json:"books"`
+}
+
+// GetBooks returns GetWorksResponse.Books, and is useful for accessing the field via an interface.
+func (v *GetWorksResponse) GetBooks() []GetWorksBooks { return v.Books }
 
 // SearchResponse is returned by Search on success.
 type SearchResponse struct {
@@ -2093,21 +2099,345 @@ func (v *WorkInfoBook_seriesSeries) GetName() string { return v.Name }
 // GetDescription returns WorkInfoBook_seriesSeries.Description, and is useful for accessing the field via an interface.
 func (v *WorkInfoBook_seriesSeries) GetDescription() string { return v.Description }
 
-// __GetAuthorEditionsInput is used internally by genqlient
-type __GetAuthorEditionsInput struct {
-	Id     int64 `json:"id"`
-	Limit  int64 `json:"limit"`
-	Offset int64 `json:"offset"`
+// WorkWithEditions is everything we serve for a work. Hardcover charges for each
+// top-level field and not for nested data, so ask for as much as possible at once.
+type WorkWithEditions struct {
+	WorkInfo `json:"-"`
+	// An array relationship
+	Editions []WorkWithEditionsEditions `json:"editions"`
 }
 
-// GetId returns __GetAuthorEditionsInput.Id, and is useful for accessing the field via an interface.
-func (v *__GetAuthorEditionsInput) GetId() int64 { return v.Id }
+// GetEditions returns WorkWithEditions.Editions, and is useful for accessing the field via an interface.
+func (v *WorkWithEditions) GetEditions() []WorkWithEditionsEditions { return v.Editions }
 
-// GetLimit returns __GetAuthorEditionsInput.Limit, and is useful for accessing the field via an interface.
-func (v *__GetAuthorEditionsInput) GetLimit() int64 { return v.Limit }
+// GetId returns WorkWithEditions.Id, and is useful for accessing the field via an interface.
+func (v *WorkWithEditions) GetId() int64 { return v.WorkInfo.Id }
 
-// GetOffset returns __GetAuthorEditionsInput.Offset, and is useful for accessing the field via an interface.
-func (v *__GetAuthorEditionsInput) GetOffset() int64 { return v.Offset }
+// GetTitle returns WorkWithEditions.Title, and is useful for accessing the field via an interface.
+func (v *WorkWithEditions) GetTitle() string { return v.WorkInfo.Title }
+
+// GetSubtitle returns WorkWithEditions.Subtitle, and is useful for accessing the field via an interface.
+func (v *WorkWithEditions) GetSubtitle() string { return v.WorkInfo.Subtitle }
+
+// GetDescription returns WorkWithEditions.Description, and is useful for accessing the field via an interface.
+func (v *WorkWithEditions) GetDescription() string { return v.WorkInfo.Description }
+
+// GetRelease_date returns WorkWithEditions.Release_date, and is useful for accessing the field via an interface.
+func (v *WorkWithEditions) GetRelease_date() string { return v.WorkInfo.Release_date }
+
+// GetCached_tags returns WorkWithEditions.Cached_tags, and is useful for accessing the field via an interface.
+func (v *WorkWithEditions) GetCached_tags() json.RawMessage { return v.WorkInfo.Cached_tags }
+
+// GetCached_image returns WorkWithEditions.Cached_image, and is useful for accessing the field via an interface.
+func (v *WorkWithEditions) GetCached_image() json.RawMessage { return v.WorkInfo.Cached_image }
+
+// GetSlug returns WorkWithEditions.Slug, and is useful for accessing the field via an interface.
+func (v *WorkWithEditions) GetSlug() string { return v.WorkInfo.Slug }
+
+// GetState returns WorkWithEditions.State, and is useful for accessing the field via an interface.
+func (v *WorkWithEditions) GetState() string { return v.WorkInfo.State }
+
+// GetCanonical_id returns WorkWithEditions.Canonical_id, and is useful for accessing the field via an interface.
+func (v *WorkWithEditions) GetCanonical_id() int64 { return v.WorkInfo.Canonical_id }
+
+// GetBook_series returns WorkWithEditions.Book_series, and is useful for accessing the field via an interface.
+func (v *WorkWithEditions) GetBook_series() []WorkInfoBook_series { return v.WorkInfo.Book_series }
+
+// GetRating returns WorkWithEditions.Rating, and is useful for accessing the field via an interface.
+func (v *WorkWithEditions) GetRating() float64 { return v.WorkInfo.Rating }
+
+// GetRatings_count returns WorkWithEditions.Ratings_count, and is useful for accessing the field via an interface.
+func (v *WorkWithEditions) GetRatings_count() int64 { return v.WorkInfo.Ratings_count }
+
+// GetContributions returns WorkWithEditions.Contributions, and is useful for accessing the field via an interface.
+func (v *WorkWithEditions) GetContributions() []DefaultEditionsContributions {
+	return v.WorkInfo.DefaultEditions.Contributions
+}
+
+// GetDefault_audio_edition returns WorkWithEditions.Default_audio_edition, and is useful for accessing the field via an interface.
+func (v *WorkWithEditions) GetDefault_audio_edition() DefaultEditionsDefault_audio_editionEditions {
+	return v.WorkInfo.DefaultEditions.Default_audio_edition
+}
+
+// GetDefault_physical_edition returns WorkWithEditions.Default_physical_edition, and is useful for accessing the field via an interface.
+func (v *WorkWithEditions) GetDefault_physical_edition() DefaultEditionsDefault_physical_editionEditions {
+	return v.WorkInfo.DefaultEditions.Default_physical_edition
+}
+
+// GetDefault_cover_edition returns WorkWithEditions.Default_cover_edition, and is useful for accessing the field via an interface.
+func (v *WorkWithEditions) GetDefault_cover_edition() DefaultEditionsDefault_cover_editionEditions {
+	return v.WorkInfo.DefaultEditions.Default_cover_edition
+}
+
+// GetDefault_ebook_edition returns WorkWithEditions.Default_ebook_edition, and is useful for accessing the field via an interface.
+func (v *WorkWithEditions) GetDefault_ebook_edition() DefaultEditionsDefault_ebook_editionEditions {
+	return v.WorkInfo.DefaultEditions.Default_ebook_edition
+}
+
+// GetFallback returns WorkWithEditions.Fallback, and is useful for accessing the field via an interface.
+func (v *WorkWithEditions) GetFallback() []DefaultEditionsFallbackEditions {
+	return v.WorkInfo.DefaultEditions.Fallback
+}
+
+func (v *WorkWithEditions) UnmarshalJSON(b []byte) error {
+
+	if string(b) == "null" {
+		return nil
+	}
+
+	var firstPass struct {
+		*WorkWithEditions
+		graphql.NoUnmarshalJSON
+	}
+	firstPass.WorkWithEditions = v
+
+	err := json.Unmarshal(b, &firstPass)
+	if err != nil {
+		return err
+	}
+
+	err = json.Unmarshal(
+		b, &v.WorkInfo)
+	if err != nil {
+		return err
+	}
+	return nil
+}
+
+type __premarshalWorkWithEditions struct {
+	Editions []WorkWithEditionsEditions `json:"editions"`
+
+	Id int64 `json:"id"`
+
+	Title string `json:"title"`
+
+	Subtitle string `json:"subtitle"`
+
+	Description string `json:"description"`
+
+	Release_date string `json:"release_date"`
+
+	Cached_tags json.RawMessage `json:"cached_tags"`
+
+	Cached_image json.RawMessage `json:"cached_image"`
+
+	Slug string `json:"slug"`
+
+	State string `json:"state"`
+
+	Canonical_id int64 `json:"canonical_id"`
+
+	Book_series []WorkInfoBook_series `json:"book_series"`
+
+	Rating float64 `json:"rating"`
+
+	Ratings_count int64 `json:"ratings_count"`
+
+	Contributions []DefaultEditionsContributions `json:"contributions"`
+
+	Default_audio_edition DefaultEditionsDefault_audio_editionEditions `json:"default_audio_edition"`
+
+	Default_physical_edition DefaultEditionsDefault_physical_editionEditions `json:"default_physical_edition"`
+
+	Default_cover_edition DefaultEditionsDefault_cover_editionEditions `json:"default_cover_edition"`
+
+	Default_ebook_edition DefaultEditionsDefault_ebook_editionEditions `json:"default_ebook_edition"`
+
+	Fallback []DefaultEditionsFallbackEditions `json:"fallback"`
+}
+
+func (v *WorkWithEditions) MarshalJSON() ([]byte, error) {
+	premarshaled, err := v.__premarshalJSON()
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(premarshaled)
+}
+
+func (v *WorkWithEditions) __premarshalJSON() (*__premarshalWorkWithEditions, error) {
+	var retval __premarshalWorkWithEditions
+
+	retval.Editions = v.Editions
+	retval.Id = v.WorkInfo.Id
+	retval.Title = v.WorkInfo.Title
+	retval.Subtitle = v.WorkInfo.Subtitle
+	retval.Description = v.WorkInfo.Description
+	retval.Release_date = v.WorkInfo.Release_date
+	retval.Cached_tags = v.WorkInfo.Cached_tags
+	retval.Cached_image = v.WorkInfo.Cached_image
+	retval.Slug = v.WorkInfo.Slug
+	retval.State = v.WorkInfo.State
+	retval.Canonical_id = v.WorkInfo.Canonical_id
+	retval.Book_series = v.WorkInfo.Book_series
+	retval.Rating = v.WorkInfo.Rating
+	retval.Ratings_count = v.WorkInfo.Ratings_count
+	retval.Contributions = v.WorkInfo.DefaultEditions.Contributions
+	retval.Default_audio_edition = v.WorkInfo.DefaultEditions.Default_audio_edition
+	retval.Default_physical_edition = v.WorkInfo.DefaultEditions.Default_physical_edition
+	retval.Default_cover_edition = v.WorkInfo.DefaultEditions.Default_cover_edition
+	retval.Default_ebook_edition = v.WorkInfo.DefaultEditions.Default_ebook_edition
+	retval.Fallback = v.WorkInfo.DefaultEditions.Fallback
+	return &retval, nil
+}
+
+// WorkWithEditionsEditions includes the requested fields of the GraphQL type editions.
+// The GraphQL type's documentation follows.
+//
+// columns and relationships of "editions"
+type WorkWithEditionsEditions struct {
+	EditionInfo `json:"-"`
+}
+
+// GetId returns WorkWithEditionsEditions.Id, and is useful for accessing the field via an interface.
+func (v *WorkWithEditionsEditions) GetId() int64 { return v.EditionInfo.Id }
+
+// GetTitle returns WorkWithEditionsEditions.Title, and is useful for accessing the field via an interface.
+func (v *WorkWithEditionsEditions) GetTitle() string { return v.EditionInfo.Title }
+
+// GetSubtitle returns WorkWithEditionsEditions.Subtitle, and is useful for accessing the field via an interface.
+func (v *WorkWithEditionsEditions) GetSubtitle() string { return v.EditionInfo.Subtitle }
+
+// GetAsin returns WorkWithEditionsEditions.Asin, and is useful for accessing the field via an interface.
+func (v *WorkWithEditionsEditions) GetAsin() string { return v.EditionInfo.Asin }
+
+// GetIsbn_13 returns WorkWithEditionsEditions.Isbn_13, and is useful for accessing the field via an interface.
+func (v *WorkWithEditionsEditions) GetIsbn_13() string { return v.EditionInfo.Isbn_13 }
+
+// GetEdition_format returns WorkWithEditionsEditions.Edition_format, and is useful for accessing the field via an interface.
+func (v *WorkWithEditionsEditions) GetEdition_format() string { return v.EditionInfo.Edition_format }
+
+// GetPages returns WorkWithEditionsEditions.Pages, and is useful for accessing the field via an interface.
+func (v *WorkWithEditionsEditions) GetPages() int64 { return v.EditionInfo.Pages }
+
+// GetAudio_seconds returns WorkWithEditionsEditions.Audio_seconds, and is useful for accessing the field via an interface.
+func (v *WorkWithEditionsEditions) GetAudio_seconds() int64 { return v.EditionInfo.Audio_seconds }
+
+// GetLanguage returns WorkWithEditionsEditions.Language, and is useful for accessing the field via an interface.
+func (v *WorkWithEditionsEditions) GetLanguage() EditionInfoLanguageLanguages {
+	return v.EditionInfo.Language
+}
+
+// GetPublisher returns WorkWithEditionsEditions.Publisher, and is useful for accessing the field via an interface.
+func (v *WorkWithEditionsEditions) GetPublisher() EditionInfoPublisherPublishers {
+	return v.EditionInfo.Publisher
+}
+
+// GetRelease_date returns WorkWithEditionsEditions.Release_date, and is useful for accessing the field via an interface.
+func (v *WorkWithEditionsEditions) GetRelease_date() string { return v.EditionInfo.Release_date }
+
+// GetPhysical_format returns WorkWithEditionsEditions.Physical_format, and is useful for accessing the field via an interface.
+func (v *WorkWithEditionsEditions) GetPhysical_format() string { return v.EditionInfo.Physical_format }
+
+// GetPhysical_information returns WorkWithEditionsEditions.Physical_information, and is useful for accessing the field via an interface.
+func (v *WorkWithEditionsEditions) GetPhysical_information() string {
+	return v.EditionInfo.Physical_information
+}
+
+// GetEdition_information returns WorkWithEditionsEditions.Edition_information, and is useful for accessing the field via an interface.
+func (v *WorkWithEditionsEditions) GetEdition_information() string {
+	return v.EditionInfo.Edition_information
+}
+
+// GetUsers_read_count returns WorkWithEditionsEditions.Users_read_count, and is useful for accessing the field via an interface.
+func (v *WorkWithEditionsEditions) GetUsers_read_count() int64 { return v.EditionInfo.Users_read_count }
+
+// GetBook_id returns WorkWithEditionsEditions.Book_id, and is useful for accessing the field via an interface.
+func (v *WorkWithEditionsEditions) GetBook_id() int64 { return v.EditionInfo.Book_id }
+
+// GetScore returns WorkWithEditionsEditions.Score, and is useful for accessing the field via an interface.
+func (v *WorkWithEditionsEditions) GetScore() int64 { return v.EditionInfo.Score }
+
+func (v *WorkWithEditionsEditions) UnmarshalJSON(b []byte) error {
+
+	if string(b) == "null" {
+		return nil
+	}
+
+	var firstPass struct {
+		*WorkWithEditionsEditions
+		graphql.NoUnmarshalJSON
+	}
+	firstPass.WorkWithEditionsEditions = v
+
+	err := json.Unmarshal(b, &firstPass)
+	if err != nil {
+		return err
+	}
+
+	err = json.Unmarshal(
+		b, &v.EditionInfo)
+	if err != nil {
+		return err
+	}
+	return nil
+}
+
+type __premarshalWorkWithEditionsEditions struct {
+	Id int64 `json:"id"`
+
+	Title string `json:"title"`
+
+	Subtitle string `json:"subtitle"`
+
+	Asin string `json:"asin"`
+
+	Isbn_13 string `json:"isbn_13"`
+
+	Edition_format string `json:"edition_format"`
+
+	Pages int64 `json:"pages"`
+
+	Audio_seconds int64 `json:"audio_seconds"`
+
+	Language EditionInfoLanguageLanguages `json:"language"`
+
+	Publisher EditionInfoPublisherPublishers `json:"publisher"`
+
+	Release_date string `json:"release_date"`
+
+	Physical_format string `json:"physical_format"`
+
+	Physical_information string `json:"physical_information"`
+
+	Edition_information string `json:"edition_information"`
+
+	Users_read_count int64 `json:"users_read_count"`
+
+	Book_id int64 `json:"book_id"`
+
+	Score int64 `json:"score"`
+}
+
+func (v *WorkWithEditionsEditions) MarshalJSON() ([]byte, error) {
+	premarshaled, err := v.__premarshalJSON()
+	if err != nil {
+		return nil, err
+	}
+	return json.Marshal(premarshaled)
+}
+
+func (v *WorkWithEditionsEditions) __premarshalJSON() (*__premarshalWorkWithEditionsEditions, error) {
+	var retval __premarshalWorkWithEditionsEditions
+
+	retval.Id = v.EditionInfo.Id
+	retval.Title = v.EditionInfo.Title
+	retval.Subtitle = v.EditionInfo.Subtitle
+	retval.Asin = v.EditionInfo.Asin
+	retval.Isbn_13 = v.EditionInfo.Isbn_13
+	retval.Edition_format = v.EditionInfo.Edition_format
+	retval.Pages = v.EditionInfo.Pages
+	retval.Audio_seconds = v.EditionInfo.Audio_seconds
+	retval.Language = v.EditionInfo.Language
+	retval.Publisher = v.EditionInfo.Publisher
+	retval.Release_date = v.EditionInfo.Release_date
+	retval.Physical_format = v.EditionInfo.Physical_format
+	retval.Physical_information = v.EditionInfo.Physical_information
+	retval.Edition_information = v.EditionInfo.Edition_information
+	retval.Users_read_count = v.EditionInfo.Users_read_count
+	retval.Book_id = v.EditionInfo.Book_id
+	retval.Score = v.EditionInfo.Score
+	return &retval, nil
+}
 
 // __GetAuthorInput is used internally by genqlient
 type __GetAuthorInput struct {
@@ -2117,6 +2447,22 @@ type __GetAuthorInput struct {
 // GetId returns __GetAuthorInput.Id, and is useful for accessing the field via an interface.
 func (v *__GetAuthorInput) GetId() int64 { return v.Id }
 
+// __GetAuthorWorksInput is used internally by genqlient
+type __GetAuthorWorksInput struct {
+	AuthorID int64 `json:"authorID"`
+	Limit    int64 `json:"limit"`
+	Offset   int64 `json:"offset"`
+}
+
+// GetAuthorID returns __GetAuthorWorksInput.AuthorID, and is useful for accessing the field via an interface.
+func (v *__GetAuthorWorksInput) GetAuthorID() int64 { return v.AuthorID }
+
+// GetLimit returns __GetAuthorWorksInput.Limit, and is useful for accessing the field via an interface.
+func (v *__GetAuthorWorksInput) GetLimit() int64 { return v.Limit }
+
+// GetOffset returns __GetAuthorWorksInput.Offset, and is useful for accessing the field via an interface.
+func (v *__GetAuthorWorksInput) GetOffset() int64 { return v.Offset }
+
 // __GetEditionInput is used internally by genqlient
 type __GetEditionInput struct {
 	EditionID int64 `json:"editionID"`
@@ -2124,6 +2470,14 @@ type __GetEditionInput struct {
 
 // GetEditionID returns __GetEditionInput.EditionID, and is useful for accessing the field via an interface.
 func (v *__GetEditionInput) GetEditionID() int64 { return v.EditionID }
+
+// __GetManySeriesInput is used internally by genqlient
+type __GetManySeriesInput struct {
+	SeriesIDs []int64 `json:"seriesIDs"`
+}
+
+// GetSeriesIDs returns __GetManySeriesInput.SeriesIDs, and is useful for accessing the field via an interface.
+func (v *__GetManySeriesInput) GetSeriesIDs() []int64 { return v.SeriesIDs }
 
 // __GetRecommendedInput is used internally by genqlient
 type __GetRecommendedInput struct {
@@ -2177,6 +2531,14 @@ type __GetWorkInput struct {
 // GetBookID returns __GetWorkInput.BookID, and is useful for accessing the field via an interface.
 func (v *__GetWorkInput) GetBookID() int64 { return v.BookID }
 
+// __GetWorksInput is used internally by genqlient
+type __GetWorksInput struct {
+	BookIDs []int64 `json:"bookIDs"`
+}
+
+// GetBookIDs returns __GetWorksInput.BookIDs, and is useful for accessing the field via an interface.
+func (v *__GetWorksInput) GetBookIDs() []int64 { return v.BookIDs }
+
 // __SearchInput is used internally by genqlient
 type __SearchInput struct {
 	Query string `json:"query"`
@@ -2220,34 +2582,65 @@ func GetAuthor(
 	return data_, err_
 }
 
-// The query executed by GetAuthorEditions.
-const GetAuthorEditions_Operation = `
-query GetAuthorEditions ($id: Int!, $limit: Int!, $offset: Int!) {
-	authors_by_pk(id: $id) {
-		... AuthorInfo
-		contributions(limit: $limit, offset: $offset, order_by: {book:{ratings_count:desc}}, where: {contributable_type:{_eq:"Book"},book:{book_status_id:{_eq:"1"}}}) {
-			... Contributions
-			book {
-				id
-				title
-				ratings_count
-				... DefaultEditions
-			}
+// The query executed by GetAuthorWorks.
+const GetAuthorWorks_Operation = `
+query GetAuthorWorks ($authorID: Int!, $limit: Int!, $offset: Int!) {
+	books(where: {contributions:{author_id:{_eq:$authorID}},book_status_id:{_eq:"1"},canonical_id:{_is_null:true}}, order_by: [{ratings_count:desc},{id:asc}], limit: $limit, offset: $offset) {
+		... WorkWithEditions
+	}
+}
+fragment WorkWithEditions on books {
+	... WorkInfo
+	editions(order_by: {score:desc_nulls_last}, limit: 200) {
+		... EditionInfo
+	}
+}
+fragment WorkInfo on books {
+	id
+	title
+	subtitle
+	description
+	release_date
+	cached_tags(path: "$.Genre")
+	cached_image(path: "url")
+	slug
+	state
+	canonical_id
+	book_series {
+		position
+		series {
+			id
+			name
+			description
 		}
 	}
+	rating
+	ratings_count
+	... DefaultEditions
 }
-fragment AuthorInfo on authors {
+fragment EditionInfo on editions {
 	id
-	name
-	slug
-	bio
-	cached_image(path: "url")
-}
-fragment Contributions on contributions {
-	contribution
-	author {
-		... AuthorInfo
+	title
+	subtitle
+	asin
+	isbn_13
+	edition_format
+	pages
+	audio_seconds
+	language {
+		code3
 	}
+	publisher {
+		name
+	}
+	release_date
+	audio_seconds
+	physical_format
+	physical_information
+	edition_information
+	users_read_count
+	book_id
+	score
 }
 fragment DefaultEditions on books {
 	id
@@ -2282,26 +2675,39 @@ fragment DefaultEditions on books {
 		id
 	}
 }
+fragment Contributions on contributions {
+	contribution
+	author {
+		... AuthorInfo
+	}
+}
+fragment AuthorInfo on authors {
+	id
+	name
+	slug
+	bio
+	cached_image(path: "url")
+}
 `
 
-func GetAuthorEditions(
+func GetAuthorWorks(
 	ctx_ context.Context,
 	client_ graphql.Client,
-	id int64,
+	authorID int64,
 	limit int64,
 	offset int64,
-) (data_ *GetAuthorEditionsResponse, err_ error) {
+) (data_ *GetAuthorWorksResponse, err_ error) {
 	req_ := &graphql.Request{
-		OpName: "GetAuthorEditions",
-		Query:  GetAuthorEditions_Operation,
-		Variables: &__GetAuthorEditionsInput{
-			Id:     id,
-			Limit:  limit,
-			Offset: offset,
+		OpName: "GetAuthorWorks",
+		Query:  GetAuthorWorks_Operation,
+		Variables: &__GetAuthorWorksInput{
+			AuthorID: authorID,
+			Limit:    limit,
+			Offset:   offset,
 		},
 	}
 
-	data_ = &GetAuthorEditionsResponse{}
+	data_ = &GetAuthorWorksResponse{}
 	resp_ := &graphql.Response{Data: data_}
 
 	err_ = client_.MakeRequest(
@@ -2443,6 +2849,50 @@ func GetEdition(
 	return data_, err_
 }
 
+// The query executed by GetManySeries.
+const GetManySeries_Operation = `
+query GetManySeries ($seriesIDs: [Int!]!) {
+	series(where: {id:{_in:$seriesIDs}}, limit: 100) {
+		id
+		name
+		description
+		books_count
+		book_series(limit: 1000, where: {book:{book_status_id:{_eq:"1"}}}, order_by: [{position:asc},{book:{users_read_count:desc}}]) {
+			book_id
+			details
+			position
+			featured
+		}
+	}
+}
+`
+
+// GetManySeries returns up to 100 series, which is Hardcover's row limit.
+func GetManySeries(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	seriesIDs []int64,
+) (data_ *GetManySeriesResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "GetManySeries",
+		Query:  GetManySeries_Operation,
+		Variables: &__GetManySeriesInput{
+			SeriesIDs: seriesIDs,
+		},
+	}
+
+	data_ = &GetManySeriesResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
 // The query executed by GetRecommended.
 const GetRecommended_Operation = `
 query GetRecommended ($from: date!, $to: date!, $limit: Int!, $offset: Int!) {
@@ -2534,10 +2984,13 @@ func GetSeries(
 const GetWork_Operation = `
 query GetWork ($bookID: Int!) {
 	books_by_pk(id: $bookID) {
-		... WorkInfo
-		editions(order_by: {score:desc_nulls_last}) {
-			... EditionInfo
-		}
+		... WorkWithEditions
+	}
+}
+fragment WorkWithEditions on books {
+	... WorkInfo
+	editions(order_by: {score:desc_nulls_last}, limit: 200) {
+		... EditionInfo
 	}
 }
 fragment WorkInfo on books {
@@ -2684,6 +3137,139 @@ func GetWorkByASINISBN(
 	}
 
 	data_ = &GetWorkByASINISBNResponse{}
+	resp_ := &graphql.Response{Data: data_}
+
+	err_ = client_.MakeRequest(
+		ctx_,
+		req_,
+		resp_,
+	)
+
+	return data_, err_
+}
+
+// The query executed by GetWorks.
+const GetWorks_Operation = `
+query GetWorks ($bookIDs: [Int!]!) {
+	books(where: {id:{_in:$bookIDs}}, limit: 100) {
+		... WorkWithEditions
+	}
+}
+fragment WorkWithEditions on books {
+	... WorkInfo
+	editions(order_by: {score:desc_nulls_last}, limit: 200) {
+		... EditionInfo
+	}
+}
+fragment WorkInfo on books {
+	id
+	title
+	subtitle
+	description
+	release_date
+	cached_tags(path: "$.Genre")
+	cached_image(path: "url")
+	slug
+	state
+	canonical_id
+	book_series {
+		position
+		series {
+			id
+			name
+			description
+		}
+	}
+	rating
+	ratings_count
+	... DefaultEditions
+}
+fragment EditionInfo on editions {
+	id
+	title
+	subtitle
+	asin
+	isbn_13
+	edition_format
+	pages
+	audio_seconds
+	language {
+		code3
+	}
+	publisher {
+		name
+	}
+	release_date
+	audio_seconds
+	physical_format
+	physical_information
+	edition_information
+	users_read_count
+	book_id
+	score
+}
+fragment DefaultEditions on books {
+	id
+	contributions {
+		... Contributions
+	}
+	default_audio_edition {
+		id
+		contributions {
+			... Contributions
+		}
+	}
+	default_physical_edition {
+		id
+		contributions {
+			... Contributions
+		}
+	}
+	default_cover_edition {
+		id
+		contributions {
+			... Contributions
+		}
+	}
+	default_ebook_edition {
+		id
+		contributions {
+			... Contributions
+		}
+	}
+	fallback: editions(order_by: {id:desc}, limit: 1) {
+		id
+	}
+}
+fragment Contributions on contributions {
+	contribution
+	author {
+		... AuthorInfo
+	}
+}
+fragment AuthorInfo on authors {
+	id
+	name
+	slug
+	bio
+	cached_image(path: "url")
+}
+`
+
+func GetWorks(
+	ctx_ context.Context,
+	client_ graphql.Client,
+	bookIDs []int64,
+) (data_ *GetWorksResponse, err_ error) {
+	req_ := &graphql.Request{
+		OpName: "GetWorks",
+		Query:  GetWorks_Operation,
+		Variables: &__GetWorksInput{
+			BookIDs: bookIDs,
+		},
+	}
+
+	data_ = &GetWorksResponse{}
 	resp_ := &graphql.Response{Data: data_}
 
 	err_ = client_.MakeRequest(

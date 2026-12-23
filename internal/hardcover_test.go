@@ -49,7 +49,7 @@ func TestGetBookDataIntegrity(t *testing.T) {
 				if !ok {
 					panic(gwr)
 				}
-				gwr.Books_by_pk.Editions = []hardcover.GetWorkBooks_by_pkBooksEditions{{
+				gwr.Books_by_pk.Editions = []hardcover.WorkWithEditionsEditions{{
 					EditionInfo: hardcover.EditionInfo{
 						Id:             30405274,
 						Title:          "Out of My Mind",
@@ -209,59 +209,15 @@ func TestGetBookDataIntegrity(t *testing.T) {
 
 				return nil
 			}
-			if req.OpName == "GetAuthorEditions" {
-				gaw, ok := res.Data.(*hardcover.GetAuthorEditionsResponse)
+			if req.OpName == "GetAuthorWorks" {
+				gaw, ok := res.Data.(*hardcover.GetAuthorWorksResponse)
 				if !ok {
 					panic(gaw)
 				}
-				gaw.Authors_by_pk = hardcover.GetAuthorEditionsAuthors_by_pkAuthors{
-					AuthorInfo: hardcover.AuthorInfo{
-						Id:   51942,
-						Slug: "sharon-m-draper",
-					},
-					Contributions: []hardcover.GetAuthorEditionsAuthors_by_pkAuthorsContributions{
-						{
-							Contributions: hardcover.Contributions{
-								Author: hardcover.ContributionsAuthorAuthors{
-									AuthorInfo: hardcover.AuthorInfo{
-										Id: 51942,
-									},
-								},
-								Contribution: "",
-							},
-							Book: hardcover.GetAuthorEditionsAuthors_by_pkAuthorsContributionsBookBooks{
-								DefaultEditions: hardcover.DefaultEditions{
-									Contributions: []hardcover.DefaultEditionsContributions{
-										{
-											Contributions: hardcover.Contributions{
-												Author: hardcover.ContributionsAuthorAuthors{
-													AuthorInfo: hardcover.AuthorInfo{
-														Id: 51942,
-													},
-												},
-											},
-										},
-									},
-									Default_cover_edition: hardcover.DefaultEditionsDefault_cover_editionEditions{
-										Id: 30405274,
-										Contributions: []hardcover.DefaultEditionsDefault_cover_editionEditionsContributions{
-											{
-												Contributions: hardcover.Contributions{
-													Author: hardcover.ContributionsAuthorAuthors{
-														AuthorInfo: hardcover.AuthorInfo{
-															Id: 51942,
-														},
-													},
-												},
-											},
-										},
-									},
-								},
-							},
-						},
-					},
-				}
-
+				gaw.Books = []hardcover.GetAuthorWorksBooks{{WorkWithEditions: testWork(141397, 51942, 30405274)}}
+				return nil
+			}
+			if req.OpName == "GetManySeries" {
 				return nil
 			}
 

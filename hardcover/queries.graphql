@@ -101,10 +101,37 @@ fragment AuthorInfo on authors {
 
 query GetWork($bookID: Int!) {
   books_by_pk(id: $bookID) {
-    ...WorkInfo
-    editions(order_by: { score: desc_nulls_last }) {
-      ...EditionInfo
+    ...WorkWithEditions
+  }
+}
+
+# WorkWithEditions is everything we serve for a work. Hardcover charges for each
+# top-level field and not for nested data, so ask for as much as possible at once.
+fragment WorkWithEditions on books {
+  ...WorkInfo
+  editions(order_by: { score: desc_nulls_last }, limit: 200) {
+    ...EditionInfo
+  }
+}
+
+query GetWorks($bookIDs: [Int!]!) {
+  books(where: { id: { _in: $bookIDs } }, limit: 100) {
+    ...WorkWithEditions
+  }
+}
+
+query GetAuthorWorks($authorID: Int!, $limit: Int!, $offset: Int!) {
+  books(
+    where: {
+      contributions: { author_id: { _eq: $authorID } }
+      book_status_id: { _eq: "1" }
+      canonical_id: { _is_null: true }
     }
+    order_by: [{ ratings_count: desc }, { id: asc }]
+    limit: $limit
+    offset: $offset
+  ) {
+    ...WorkWithEditions
   }
 }
 
@@ -139,30 +166,6 @@ query GetAuthor($id: Int!) {
   }
 }
 
-query GetAuthorEditions($id: Int!, $limit: Int!, $offset: Int!) {
-  authors_by_pk(id: $id) {
-    ...AuthorInfo
-    contributions(
-      limit: $limit
-      offset: $offset
-      order_by: { book: { ratings_count: desc } }
-      where: {
-        contributable_type: { _eq: "Book" }
-        book: { book_status_id: { _eq: "1" } }
-      }
-    ) {
-      ...Contributions
-
-      book {
-        id
-        title
-        ratings_count
-        ...DefaultEditions
-      }
-    }
-  }
-}
-
 query Search($query: String!) {
   search(
     query: $query
@@ -186,6 +189,27 @@ query GetSeries($seriesID: Int!, $limit: Int!, $offset: Int!) {
     book_series(
       limit: $limit
       offset: $offset
+      where: { book: { book_status_id: { _eq: "1" } } }
+      order_by: [{ position: asc }, { book: { users_read_count: desc } }]
+    ) {
+      book_id
+      details
+      position
+      featured
+    }
+  }
+}
+
+# GetManySeries returns up to 100 series, which is Hardcover's row limit.
+query GetManySeries($seriesIDs: [Int!]!) {
+  series(where: { id: { _in: $seriesIDs } }, limit: 100) {
+    id
+    name
+    description
+    books_count
+
+    book_series(
+      limit: 1000
       where: { book: { book_status_id: { _eq: "1" } } }
       order_by: [{ position: asc }, { book: { users_read_count: desc } }]
     ) {

@@ -241,7 +241,7 @@ func TestExpiredMissingIsNotData(t *testing.T) {
 		cache.setExpired(AuthorKey(1), _missing)
 		fresh := []byte(`{"ForeignId":1}`)
 		getter.EXPECT().GetAuthor(gomock.Any(), int64(1)).Return(fresh, nil)
-		getter.EXPECT().GetAuthorBooks(gomock.Any(), int64(1)).Return(func(func(int64) bool) {}).AnyTimes()
+		getter.EXPECT().GetAuthorBooks(gomock.Any(), int64(1)).Return(func(func(int64, error) bool) {}).AnyTimes()
 		go ctrl.Run(t.Context())
 
 		out, _, err := ctrl.GetAuthor(t.Context(), 1)
@@ -287,7 +287,7 @@ func TestAuthorRefreshKeepsWorks(t *testing.T) {
 	ctrl, getter, cache := newStaleTestController(t)
 	cache.setExpired(AuthorKey(1), []byte(`{"ForeignId":1,"Name":"old","Works":[{"ForeignId":10},{"ForeignId":20}]}`))
 	getter.EXPECT().GetAuthor(gomock.Any(), int64(1)).Return([]byte(`{"ForeignId":1,"Name":"new","Works":[{"ForeignId":15}]}`), nil)
-	getter.EXPECT().GetAuthorBooks(gomock.Any(), int64(1)).Return(func(func(int64) bool) {}).AnyTimes()
+	getter.EXPECT().GetAuthorBooks(gomock.Any(), int64(1)).Return(func(func(int64, error) bool) {}).AnyTimes()
 
 	go ctrl.Run(t.Context())
 

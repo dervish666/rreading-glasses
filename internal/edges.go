@@ -14,4 +14,6 @@ type edge struct {
 	kind     edgeKind
 	parentID int64
 	childIDs set[int64]
+
+	incomplete bool // For refreshDone, if some works couldn't be loaded.
 }

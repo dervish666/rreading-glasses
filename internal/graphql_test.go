@@ -30,11 +30,11 @@ func TestQueryBuilderMultipleQueries(t *testing.T) {
 		query1 := hardcover.GetWork_Operation
 		vars1 := map[string]any{"grBookIDs": []string{"1"}}
 
-		query2 := hardcover.GetAuthorEditions_Operation
+		query2 := hardcover.GetAuthorWorks_Operation
 		vars2 := map[string]any{
-			"id":     1,
-			"limit":  2,
-			"offset": 3,
+			"authorID": 1,
+			"limit":    2,
+			"offset":   3,
 		}
 
 		id1, _, err := qb.add(query1, vars1)
@@ -46,24 +46,12 @@ func TestQueryBuilderMultipleQueries(t *testing.T) {
 		query, vars, err := qb.build()
 		require.NoError(t, err)
 
-		expected := fmt.Sprintf(`query GetWork($%s_bookID: Int!, $%s_id: Int!, $%s_limit: Int!, $%s_offset: Int!) {
+		expected := fmt.Sprintf(`query GetWork($%s_bookID: Int!, $%s_authorID: Int!, $%s_limit: Int!, $%s_offset: Int!) {
   %s: books_by_pk(id: $%s_bookID) {
-    ...WorkInfo
-    editions(order_by: {score: desc_nulls_last}) {
-      ...EditionInfo
-    }
+    ...WorkWithEditions
   }
-  %s: authors_by_pk(id: $%s_id) {
-    ...AuthorInfo
-    contributions(limit: $%s_limit, offset: $%s_offset, order_by: {book: {ratings_count: desc}}, where: {contributable_type: {_eq: "Book"}, book: {book_status_id: {_eq: "1"}}}) {
-      ...Contributions
-      book {
-        id
-        title
-        ratings_count
-        ...DefaultEditions
-      }
-    }
+  %s: books(where: {contributions: {author_id: {_eq: $%s_authorID}}, book_status_id: {_eq: "1"}, canonical_id: {_is_null: true}}, order_by: [{ratings_count: desc}, {id: asc}], limit: $%s_limit, offset: $%s_offset) {
+    ...WorkWithEditions
   }
 }
 fragment AuthorInfo on authors {
@@ -158,12 +146,18 @@ fragment WorkInfo on books {
   rating
   ratings_count
   ...DefaultEditions
+}
+fragment WorkWithEditions on books {
+  ...WorkInfo
+  editions(order_by: {score: desc_nulls_last}, limit: 200) {
+    ...EditionInfo
+  }
 }`, id1, id2, id2, id2, id1, id1, id2, id2, id2, id2)
 
 		assert.Equal(t, expected, query, query)
 
 		assert.Len(t, vars, 4)
-		assert.Contains(t, vars, id1+"_bookID", id2+"_id", id2+"_limit", id2+"_offset")
+		assert.Contains(t, vars, id1+"_bookID", id2+"_authorID", id2+"_limit", id2+"_offset")
 	})
 
 	t.Run("gr", func(t *testing.T) {

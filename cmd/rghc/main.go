@@ -68,7 +68,9 @@ func (s *server) Run() error {
 
 	hcClient := &http.Client{Transport: hcTransport}
 
-	gql, err := internal.NewBatchedGraphQLClient("https://api.hardcover.app/v1/graphql", hcClient, time.Second, 25 /* Not sure about this */, reg)
+	// Hardcover allows 60 requests per minute and counts every query in a batch
+	// as a request, so there's nothing to gain from batching.
+	gql, err := internal.NewBatchedGraphQLClient("https://api.hardcover.app/v1/graphql", hcClient, 1050*time.Millisecond, 1, reg)
 	if err != nil {
 		return err
 	}

@@ -49,6 +49,10 @@ var (
 	// _staleTTL is the TTL we report when serving an expired entry because it
 	// couldn't be refreshed, so downstream caches come back soon.
 	_staleTTL = time.Hour
+
+	// _incompleteTTL is how long we'll keep an author when we couldn't load all
+	// of their works. It's long enough to not make an outage worse.
+	_incompleteTTL = 6 * time.Hour
 )
 
 // unknownAuthor author corresponds to the "unknown" or "anonymous" authors
@@ -122,7 +126,9 @@ type getter interface {
 	// A serialized AuthorResource is returned.
 	GetAuthor(ctx context.Context, authorID int64) ([]byte, error)
 
-	GetAuthorBooks(ctx context.Context, authorID int64) iter.Seq[int64] // Returns book/edition IDs, not works.
+	// GetAuthorBooks returns book/edition IDs, not works. An error means there
+	// are more which couldn't be loaded.
+	GetAuthorBooks(ctx context.Context, authorID int64) iter.Seq2[int64, error]
 
 	// GetSeries returns a list of works contained in a series. The works may
 	// not all be by the same author.
@@ -207,9 +213,9 @@ func (c *Controller) GetBook(ctx context.Context, bookID int64) ([]byte, time.Du
 
 // Search queries the metadata provider.
 func (c *Controller) Search(ctx context.Context, query string) ([]SearchResource, error) {
-	if _asin.Match([]byte(query)) {
+	if asin, ok := parseASIN(query); ok {
 		// Try an ASIN lookup and fall back to regular search if that doesn't work.
-		if results := c.searchASIN(ctx, query); len(results) > 0 {
+		if results := c.searchASIN(ctx, asin); len(results) > 0 {
 			return results, nil
 		}
 	}
@@ -237,7 +243,31 @@ func (c *Controller) Search(ctx context.Context, query string) ([]SearchResource
 		seenWorks[r.WorkID] = struct{}{}
 		deduped = append(deduped, r)
 	}
+	if _, ok := c.getter.(*HCGetter); ok {
+		go c.linkSearchResults(context.WithoutCancel(ctx), deduped)
+	}
 	return deduped, nil
+}
+
+// linkSearchResults adds works to their authors if the search cached them,
+// which only Hardcover's does. Fetching a work normally does this, but it won't
+// be fetched if it's cached.
+func (c *Controller) linkSearchResults(ctx context.Context, results []SearchResource) {
+	for _, r := range results {
+		if _, ttl, ok := c.cache.GetWithTTL(ctx, WorkKey(r.WorkID)); !ok || ttl <= 0 {
+			continue
+		}
+		authorBytes, ttl, ok := c.cache.GetWithTTL(ctx, AuthorKey(r.Author.ID))
+		if !ok || ttl <= 0 {
+			continue // It'll be included when the author is loaded.
+		}
+		if slices.Equal(authorBytes, _missing) {
+			Log(ctx).Warn("search found a work by a missing author", "workID", r.WorkID, "authorID", r.Author.ID)
+			_ = c.cache.Expire(ctx, AuthorKey(r.Author.ID))
+			continue
+		}
+		c.denormC <- edge{kind: authorEdge, parentID: r.Author.ID, childIDs: newSet(r.WorkID)}
+	}
 }
 
 // Recommendations returns recommended work IDs.
@@ -785,7 +815,12 @@ func (c *Controller) refreshAuthor(ctx context.Context, authorID int64, cachedBy
 	start := time.Now()
 	workIDSToDenormalize := []int64{}
 
-	for bookID := range c.getter.GetAuthorBooks(ctx, authorID) {
+	var incomplete error
+	for bookID, err := range c.getter.GetAuthorBooks(ctx, authorID) {
+		if err != nil {
+			incomplete = err
+			break
+		}
 		if n > 1000 {
 			Log(ctx).Warn("found too many editions", "authorID", authorID)
 			break // Some authors (e.g. Wikipedia) have an obscene number of works. Give up.
@@ -816,7 +851,11 @@ func (c *Controller) refreshAuthor(ctx context.Context, authorID int64, cachedBy
 	if len(workIDSToDenormalize) > 0 {
 		c.denormC <- edge{kind: authorEdge, parentID: authorID, childIDs: newSet(workIDSToDenormalize...)}
 	}
-	c.denormC <- edge{kind: refreshDone, parentID: authorID}
+	c.denormC <- edge{kind: refreshDone, parentID: authorID, incomplete: incomplete != nil}
+	if incomplete != nil {
+		Log(ctx).Error("couldn't fetch all works for author", "authorID", authorID, "count", len(workIDSToDenormalize), "err", incomplete)
+		return
+	}
 	Log(ctx).Info("fetched all works for author", "authorID", authorID, "count", len(workIDSToDenormalize), "duration", time.Since(start).String())
 }
 
@@ -881,6 +920,12 @@ func (c *Controller) Run(ctx context.Context) {
 				Log(ctx).Warn("problem ensuring edition", "err", err, "workID", edge.parentID, "bookIDs", edge.childIDs)
 			}
 		case refreshDone:
+			if edge.incomplete {
+				// Serve what we have, but don't wait a week to get the rest.
+				if author, ttl, ok := c.cache.GetWithTTL(ctx, AuthorKey(edge.parentID)); ok && ttl > _incompleteTTL {
+					c.cache.Set(ctx, AuthorKey(edge.parentID), author, _incompleteTTL)
+				}
+			}
 			c.metrics.refreshWaitingAdd(-1)
 			if err := c.persister.Delete(ctx, edge.parentID); err != nil {
 				Log(ctx).Warn("problem un-persisting refresh", "err", err)
@@ -1138,6 +1183,8 @@ func (c *Controller) denormalizeWorks(ctx context.Context, authorID int64, workI
 		}
 	}
 
+	_, isHardcover := c.getter.(*HCGetter)
+
 	// Disambiguate works which share the same title by including subtitles.
 	for idx := range author.Works {
 		shortTitle := author.Works[idx].Title
@@ -1145,7 +1192,8 @@ func (c *Controller) denormalizeWorks(ctx context.Context, authorID int64, workI
 			shortTitle = author.Works[idx].ShortTitle
 		}
 		// If this is part of a series, always include the subtitle.
-		inSeries := len(author.Works[idx].Series) > 0
+		// Not for Hardcover, whose subtitles are often another edition's.
+		inSeries := !isHardcover && len(author.Works[idx].Series) > 0
 		if !inSeries && titles[strings.ToUpper(shortTitle)] <= 1 {
 			// If the short title is already unique there's nothing to do.
 			continue

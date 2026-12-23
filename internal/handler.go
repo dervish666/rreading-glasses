@@ -38,6 +38,13 @@ type Handler struct {
 
 var _asin = regexp.MustCompile(`^B[A-Z0-9]{9}$`)
 
+// parseASIN returns the ASIN if the query looks like one. Readarr lowercases
+// what you type, so without a digit it could be a word, like "blindsight".
+func parseASIN(query string) (string, bool) {
+	asin := strings.ToUpper(strings.TrimSpace(query))
+	return asin, _asin.MatchString(asin) && strings.ContainsAny(asin, "0123456789")
+}
+
 var (
 	_searchTTL      = 24 * time.Hour
 	_recommendedTTL = 24 * time.Hour
